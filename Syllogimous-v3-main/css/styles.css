@@ -809,20 +809,33 @@ input[type="number"]::-moz-inner-spin-button {
     text-shadow: var(--text-outline);
 }
 
+/* The conclusion is covered until you click the cover. Hovering no longer reveals it:
+   the point is that you build the arrangement from the premises before you see what is
+   being claimed, and a stray mouse move shouldn't give that away. */
 .spoiler .formatted-conclusion::after {
-    content: '';
+    content: 'reveal';
     position: absolute;
     bottom: 0;
     left: 0;
     width: 100%;
     height: 100%;
     padding: 3px;
+    box-sizing: border-box;
     background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.6em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #4a4a4a;
+    text-shadow: none;
 }
 
-.spoiler:hover .formatted-conclusion::after {
-    background: transparent;
-    pointer-events: none;
+/* Put back by renderConclusionSpoiler() on every new question. */
+.spoiler.revealed .formatted-conclusion::after {
+    content: none;
 }
 
 .carousel_controls {

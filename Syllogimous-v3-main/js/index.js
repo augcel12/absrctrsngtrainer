@@ -597,12 +597,23 @@ function init() {
 }
 
 function renderConclusionSpoiler() {
+    // the cover goes back up for every question, so revealing is never carried over
+    spoilerArea.classList.remove('revealed');
     if (savedata.spoilerConclusion) {
         spoilerArea.classList.add('spoiler');
     } else {
         spoilerArea.classList.remove('spoiler');
     }
 }
+
+// The cover is the conclusion's own ::after, so a click on the conclusion is a click on it.
+// One way: once revealed it stays revealed until the next question.
+spoilerArea.addEventListener('click', e => {
+    if (!savedata.spoilerConclusion) return;
+    if (spoilerArea.classList.contains('revealed')) return;
+    if (!e.target.closest('.formatted-conclusion')) return;
+    spoilerArea.classList.add('revealed');
+});
 
 const DEFAULT_SOUNDS = {
     success: { audio: new Audio('sounds/default/success.mp3'), time: 2000},

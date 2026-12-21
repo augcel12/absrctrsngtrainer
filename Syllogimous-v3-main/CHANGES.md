@@ -211,3 +211,11 @@ A frame stays only if it trains an operation no other frame does. Removed as dup
 Their toggles, settings and progression levels are gone and nothing generates them any more (Analogy,
 Binary and the answer formats draw only from the types that remain). The engines they shared with other
 types are kept. Defaults: Distinction and Space 2D on.
+
+## Spoiler Conclusion: click to reveal, reset per question (Dec 21 2026)
+
+The stock setting revealed the conclusion on hover anywhere over the game area, so a stray mouse
+move gave it away and it re-hid when the pointer left. Now the cover is clicked to lift (it reads
+"reveal" and takes a pointer cursor), it stays lifted for that item only, and `renderConclusionSpoiler()`
+puts it back for every new question. Hover does nothing. Clicking elsewhere in the game area does
+nothing — only the conclusion itself, which is where the cover is drawn.
