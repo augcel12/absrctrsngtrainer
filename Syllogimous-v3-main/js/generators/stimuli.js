@@ -122,24 +122,26 @@ function lookAlike(a, b) {
     return same >= a.length - 1 || [...a].sort().join('') === [...b].sort().join('');
 }
 
-// One kind of term per question. Mixed inside a question, half would be held by sound and half by sight, which
-// makes the whole easier to hold; changed from one question to the next, the relations are all that stays.
-let termKind = null, termsUsed = [];
+// Every question mixes the kinds of term that are switched on, in equal shares.
+let termTurns = [], termsUsed = [];
 function newTerms() {
-    termKind = null;
+    termTurns = [];
     termsUsed = [];
 }
 
 function createStimuli(numberOfStimuli) {
     const configs = createStimuliConfigs();
-    const config = configs.find(c => c.kind === termKind) || configs[Math.floor(Math.random() * configs.length)];
-    termKind = config.kind;
+    const isWord = w => /^[A-Z]+$/.test(w);
     const made = [];
-    // also clear of the terms made earlier for the same question
-    const used = () => [...termsUsed, ...made];
     while (made.length < numberOfStimuli) {
-        let next = config.generate(used());
-        for (let tries = 0; tries < 400 && used().some(w => w === next || (tries < 300 && config.near && config.near(w, next))); tries++) next = config.generate(used());
+        // the kinds take turns; what is left of a round carries on if the same question asks for more terms
+        termTurns = termTurns.filter(k => configs.some(c => c.kind === k));
+        if (!termTurns.length) termTurns = shuffle(configs.map(c => c.kind));
+        const config = configs.find(c => c.kind === termTurns[0]), used = [...termsUsed, ...made];
+        const clash = (w, strict) => used.some(u => u === w || (strict && config.near && isWord(u) && config.near(u, w)));
+        let next = config.generate(used);
+        for (let tries = 0; tries < 400 && clash(next, tries < 300); tries++) next = config.generate(used);
+        termTurns.shift();
         made.push(next);
     }
     termsUsed = [...termsUsed, ...made].slice(-24);

@@ -284,16 +284,13 @@ the difficulty has to sit in the relations.
   solid pieces (`figures.js`, `figures-data.js`, made by `tools/make-figures.js`, which drops anything close to a
   letter, digit, arrow or known sign). In a question no two are alike, turned copies included, so telling them apart
   is never a rotation task. Drawn at reading size they are as distinct as the words are.
-- **One kind per question, changing between questions.** Several kinds used to be mixed inside one question, which
-  lets half be held by sound and half by sight. Levels are shared, so a run has to hold up in both.
+- **Mixed inside every question,** in equal shares, like any other kinds that are on. (For a few hours on Jan 1 each
+  question used one kind only; Josiah wanted them mixed, as before.)
 - **Look-alike words: gone.** Words one letter apart, or the same letters reordered, met in 27% of questions with 6
   terms, 53% with 9 and 81% with 13. A misread broke the run as surely as a reasoning error. Now none.
 - **Left off:** real words and emoji (they bring meanings), consonants only (has to be spelled out), coloured shapes and
   visual noise (hard to tell apart, so the work moves to looking). **Not added:** sounds (more to say over), numbers and
   letters (they bring an order), symbols for the relations (tried and dropped), motion or sound effects (take
   attention, add no relations).
-
-Progress shows words and figures side by side (right, and median seconds) once there are 20 of each. Same levels, so a
-gap is the cost of the terms, and it closing means the terms have stopped mattering.
 
 Check added: `tests/browser/terms.js`, every type, format and arity with figures, words and both.
