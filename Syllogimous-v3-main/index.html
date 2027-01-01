@@ -7,8 +7,8 @@
 	<link rel="apple-touch-icon" href="icons/icon-192x192.png">
 	<meta name="theme-color" content="#d5e6e3">
 	<link rel="icon" type="image/png" href="favicon.png">
-	<link rel="stylesheet" href="css/app.css?v=0101">
-	<link rel="stylesheet" href="css/explain.css?v=0101">
+	<link rel="stylesheet" href="css/app.css?v=0102">
+	<link rel="stylesheet" href="css/explain.css?v=0102">
 </head>
 <body>
 <main class="page">
@@ -189,7 +189,9 @@
 </details>
 
 <details class="set"><summary>Terms</summary>
+<p class="note">With several on, each question uses one kind.</p>
 <label class="opt"><input id="p-20" type="checkbox"><span class="opt__text">Nonsense words</span></label><div class="sub"><label class="field"><span class="field__text">Length</span><span class="field__in"><input id="p-19" type="number" min="1" max="50"><span class="unit">letters</span></span></label></div>
+<label class="opt"><input id="p-131" type="checkbox"><span class="opt__text">Figures<span class="note">Signs with no name and no sound</span></span></label>
 <label class="opt"><input id="p-27" type="checkbox"><span class="opt__text">Consonants only</span></label><div class="sub"><label class="field"><span class="field__text">Length</span><span class="field__in"><input id="p-26" type="number" min="1" max="50"><span class="unit">letters</span></span></label></div>
 <label class="opt"><input id="p-8" type="checkbox"><span class="opt__text">Real words</span></label><div class="sub"><label class="opt"><input id="p-22" type="checkbox"><span class="opt__text">Nouns</span></label><label class="opt"><input id="p-23" type="checkbox"><span class="opt__text">Adjectives</span></label></div>
 <label class="opt"><input id="p-21" type="checkbox"><span class="opt__text">Emoji</span></label>
@@ -263,6 +265,7 @@
 	<div class="panel__head"><h2>Progress</h2><button class="btn" type="button" data-close>Done</button></div>
 	<div class="panel__body">
 		<div class="stats" id="progress-stats"></div>
+		<p class="note" id="terms-note"></p>
 		<div class="btns"><button id="graph-label" class="btn" type="button">Charts</button><button class="btn" type="button" onclick="clearHistory()">Clear the list below</button></div>
 		<h3>Recent questions</h3>
 		<p class="lead"><span id="percent-correct-display"></span><span id="average-correct-display"></span></p>
@@ -1299,56 +1302,58 @@
 </svg>
 		</span>
 
-		<script src="js/lib/d3-delaunay.min.js?v=0101"></script>
-		<script src="js/lib/chart.min.js?v=0101"></script>
-		<script src="js/lib/chartjs-adapter-date-fns.min.js?v=0101"></script>
-		<script src="js/lib/date-fns.min.js?v=0101"></script>
-		<script src="js/constants.js?v=0101"></script>
-		<script src="js/generators/utils.js?v=0101"></script>
-		<script src="js/generators/anchors.js?v=0101"></script>
-		<script src="js/generators/color-comparator.js?v=0101"></script>
-		<script src="js/generators/junk-emojis.js?v=0101"></script>
-		<script src="js/generators/visual-noise.js?v=0101"></script>
-		<script src="js/generators/space-hard-mode.js?v=0101"></script>
-		<script src="js/generators/direction-pair-chooser.js?v=0101"></script>
-		<script src="js/generators/incorrect-directions.js?v=0101"></script>
-		<script src="js/generators/direction.js?v=0101"></script>
-		<script src="js/generators/meta.js?v=0101"></script>
-		<script src="js/generators/distinction.js?v=0101"></script>
-		<script src="js/generators/extra-relations.js?v=0101"></script>
-		<script src="js/generators/linear.js?v=0101"></script>
-		<script src="js/generators/syllogism.js?v=0101"></script>
-		<script src="js/generators/binary.js?v=0101"></script>
-		<script src="js/generators/analogy.js?v=0101"></script>
-		<script src="js/generators/arity.js?v=0101"></script>
-		<script src="js/generators/arity-extra.js?v=0101"></script>
-		<script src="js/generators/mapping.js?v=0101"></script>
-		<script src="js/generators/banned.js?v=0101"></script>
-		<script src="js/generators/stimuli.js?v=0101"></script>
-		<script src="js/generators/premise-html.js?v=0101"></script>
-		<script src="js/generators/wide-premises.js?v=0101"></script>
-		<script src="js/generators/premise-reorder.js?v=0101"></script>
-		<script src="js/generators/formats.js?v=0101"></script>
-		<script src="js/generators/arity-more.js?v=0101"></script>
-		<script src="js/generators/arity-types.js?v=0101"></script>
-		<script src="js/generators/difference.js?v=0101"></script>
-		<script src="js/generators/intervals.js?v=0101"></script>
-		<script src="js/generators/perspective.js?v=0101"></script>
-		<script src="js/generators/grouping.js?v=0101"></script>
-		<script src="js/generators/choice.js?v=0101"></script>
-		<script src="js/generators/derive.js?v=0101"></script>
-		<script src="js/generators/interrogate.js?v=0101"></script>
-		<script src="js/explanation.js?v=0101"></script>
-		<script src="js/backwards-compatibility.js?v=0101"></script>
-		<script src="js/db.js?v=0101"></script>
-		<script src="js/rename-db.js?v=0101"></script>
-		<script src="js/profile.js?v=0101"></script>
-		<script src="js/graph.js?v=0101"></script>
-		<script src="js/progress.js?v=0101"></script>
-		<script src="js/error-handling.js?v=0101"></script>
-		<script src="js/format-ui.js?v=0101"></script>
-		<script src="js/index.js?v=0101"></script>
-		<script src="js/panels.js?v=0101"></script>
-		<script src="js/backup.js?v=0101"></script>
+		<script src="js/lib/d3-delaunay.min.js?v=0102"></script>
+		<script src="js/lib/chart.min.js?v=0102"></script>
+		<script src="js/lib/chartjs-adapter-date-fns.min.js?v=0102"></script>
+		<script src="js/lib/date-fns.min.js?v=0102"></script>
+		<script src="js/constants.js?v=0102"></script>
+		<script src="js/generators/utils.js?v=0102"></script>
+		<script src="js/generators/anchors.js?v=0102"></script>
+		<script src="js/generators/color-comparator.js?v=0102"></script>
+		<script src="js/generators/junk-emojis.js?v=0102"></script>
+		<script src="js/generators/visual-noise.js?v=0102"></script>
+		<script src="js/generators/space-hard-mode.js?v=0102"></script>
+		<script src="js/generators/direction-pair-chooser.js?v=0102"></script>
+		<script src="js/generators/incorrect-directions.js?v=0102"></script>
+		<script src="js/generators/direction.js?v=0102"></script>
+		<script src="js/generators/meta.js?v=0102"></script>
+		<script src="js/generators/distinction.js?v=0102"></script>
+		<script src="js/generators/extra-relations.js?v=0102"></script>
+		<script src="js/generators/linear.js?v=0102"></script>
+		<script src="js/generators/syllogism.js?v=0102"></script>
+		<script src="js/generators/binary.js?v=0102"></script>
+		<script src="js/generators/analogy.js?v=0102"></script>
+		<script src="js/generators/arity.js?v=0102"></script>
+		<script src="js/generators/arity-extra.js?v=0102"></script>
+		<script src="js/generators/mapping.js?v=0102"></script>
+		<script src="js/generators/banned.js?v=0102"></script>
+		<script src="js/generators/figures-data.js?v=0102"></script>
+		<script src="js/generators/figures.js?v=0102"></script>
+		<script src="js/generators/stimuli.js?v=0102"></script>
+		<script src="js/generators/premise-html.js?v=0102"></script>
+		<script src="js/generators/wide-premises.js?v=0102"></script>
+		<script src="js/generators/premise-reorder.js?v=0102"></script>
+		<script src="js/generators/formats.js?v=0102"></script>
+		<script src="js/generators/arity-more.js?v=0102"></script>
+		<script src="js/generators/arity-types.js?v=0102"></script>
+		<script src="js/generators/difference.js?v=0102"></script>
+		<script src="js/generators/intervals.js?v=0102"></script>
+		<script src="js/generators/perspective.js?v=0102"></script>
+		<script src="js/generators/grouping.js?v=0102"></script>
+		<script src="js/generators/choice.js?v=0102"></script>
+		<script src="js/generators/derive.js?v=0102"></script>
+		<script src="js/generators/interrogate.js?v=0102"></script>
+		<script src="js/explanation.js?v=0102"></script>
+		<script src="js/backwards-compatibility.js?v=0102"></script>
+		<script src="js/db.js?v=0102"></script>
+		<script src="js/rename-db.js?v=0102"></script>
+		<script src="js/profile.js?v=0102"></script>
+		<script src="js/graph.js?v=0102"></script>
+		<script src="js/progress.js?v=0102"></script>
+		<script src="js/error-handling.js?v=0102"></script>
+		<script src="js/format-ui.js?v=0102"></script>
+		<script src="js/index.js?v=0102"></script>
+		<script src="js/panels.js?v=0102"></script>
+		<script src="js/backup.js?v=0102"></script>
 </body>
 </html>

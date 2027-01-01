@@ -61,80 +61,87 @@ function createStimuliConfigs() {
         stimuliConfigs.push({
             limit: meaningfulWords.nouns.length,
             generate: () => pickRandomItems(meaningfulWords.nouns, 1).picked[0],
+            kind: 'nouns',
         });
     };
     if (savedata.useMeaningfulWords && savedata.meaningfulWordAdjectives) {
         stimuliConfigs.push({
             limit: meaningfulWords.adjectives.length,
             generate: () => pickRandomItems(meaningfulWords.adjectives, 1).picked[0],
+            kind: 'adjectives',
         });
     };
     if (savedata.useEmoji) {
         stimuliConfigs.push({
             limit: emoji.length,
             generate: () => pickRandomItems(emoji, 1).picked[0],
+            kind: 'emoji',
         });
     };
     if (savedata.useJunkEmoji) {
         stimuliConfigs.push({
             limit: JUNK_EMOJI_COUNT,
             generate: () => createJunkEmoji(),
+            kind: 'shapes',
         });
     };
     if (savedata.useVisualNoise) {
         stimuliConfigs.push({
             limit: 1000,
             generate: () => createVisualNoiseTag(),
+            kind: 'noise',
         });
     };
     if (savedata.useGarbageWords) {
         stimuliConfigs.push({
             limit: 19 ** (savedata.garbageWordLength),
             generate: createGarbageWord,
+            kind: 'consonants',
+            near: lookAlike,
         });
     };
+    if (savedata.useFigures) {
+        stimuliConfigs.push({ kind: 'figures', limit: FIGURES.length, generate: createFigure });
+    }
     if (savedata.useNonsenseWords || stimuliConfigs.length === 0) {
         let limit;
         if (savedata.nonsenseWordLength % 2)
             limit = (20 ** (Math.floor(savedata.nonsenseWordLength / 2) + 1)) * (5 ** Math.floor(savedata.nonsenseWordLength / 2));
         else 
             limit = (20 ** (savedata.nonsenseWordLength / 2)) * (5 ** (savedata.nonsenseWordLength / 2));
-        stimuliConfigs.push({
-            limit: limit,
-            generate: () => createNonsenseWord(),
-        });
+        stimuliConfigs.push({ kind: 'words', limit, generate: createNonsenseWord, near: lookAlike });
     };
-
-    stimuliConfigs.forEach(config => config.unique = new Set());
     return stimuliConfigs;
 }
 
-function createStimuli(numberOfStimuli, usedStimuli) {
-    let stimuliConfigs = createStimuliConfigs();
-    shuffle(stimuliConfigs);
-    let configIndex = 0;
-    const nextConfig = () => {
-        const config = stimuliConfigs[configIndex];
-        configIndex++;
-        if (configIndex >= stimuliConfigs.length) {
-            configIndex = 0;
-        }
-        return config;
-    }
+// Words that differ in one letter, or only in the order of their letters, are easy to misread for each other. A
+// miss should come from the reasoning, not the reading, so no question holds two of them.
+function lookAlike(a, b) {
+    if (a.length < 3 || a.length !== b.length) return a === b;
+    const same = [...a].filter((c, i) => c === b[i]).length;
+    return same >= a.length - 1 || [...a].sort().join('') === [...b].sort().join('');
+}
 
-    const stimuliCreated = [];
-    for (let i = 0; i < numberOfStimuli; i++) {
-        let config = nextConfig();
-        for (let j = 0; j < 9999 && config.unique.length >= config.limit; j++)
-            config = nextConfig();
-        let nextStimuli = config.generate();
-        for (let j = 0; j < 9999 && config.unique.has(nextStimuli); j++) {
-            nextStimuli = config.generate();
-        }
-        stimuliCreated.push(nextStimuli);
-        config.unique.add(nextStimuli);
-    }
+// One kind of term per question. Mixed inside a question, half would be held by sound and half by sight, which
+// makes the whole easier to hold; changed from one question to the next, the relations are all that stays.
+let termKind = null, termsUsed = [];
+function newTerms() {
+    termKind = null;
+    termsUsed = [];
+}
 
-    shuffle(stimuliCreated);
-    return stimuliCreated
+function createStimuli(numberOfStimuli) {
+    const configs = createStimuliConfigs();
+    const config = configs.find(c => c.kind === termKind) || configs[Math.floor(Math.random() * configs.length)];
+    termKind = config.kind;
+    const made = [];
+    // also clear of the terms made earlier for the same question
+    const used = () => [...termsUsed, ...made];
+    while (made.length < numberOfStimuli) {
+        let next = config.generate(used());
+        for (let tries = 0; tries < 400 && used().some(w => w === next || (tries < 300 && config.near && config.near(w, next))); tries++) next = config.generate(used());
+        made.push(next);
+    }
+    termsUsed = [...termsUsed, ...made].slice(-24);
+    return shuffle(made);
 }

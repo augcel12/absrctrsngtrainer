@@ -130,6 +130,7 @@ body.is-untimed .ring { visibility: hidden; }
 .is-tall .formatted-premise { margin-bottom: 7px; }
 .display_text.big-question { font-size: 18px; }
 .display_text.big-question .formatted-premise { margin-bottom: 4px; }
+.big-question .formatted-premise:has(.fig) { margin-bottom: 1px; line-height: 27px; }
 .transform-header { font-size: 17px; color: var(--muted); margin: 14px 0 6px; }
 /* what is asked: the same size, in the accent colour, set apart by space alone */
 .postamble { color: var(--accent); margin: 26px 0 14px; }
@@ -300,6 +301,11 @@ kbd { font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-ra
 .fmt-pad__ring { width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid currentColor; }
 
 /* ---------------------------------------------------------------- terms that are pictures, nested logic */
+/* centred on the capitals beside them */
+svg.fig { --h: max(1.35em, 27px); height: var(--h); width: auto; vertical-align: calc((.68em - var(--h)) / 2); }
+.big-question svg.fig { --h: 25px; }
+.fig path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.fig .fig__solid { fill: currentColor; stroke-width: 2; }
 svg.junk, svg.noise, svg.anchor { height: 1.3em; width: auto; vertical-align: middle; }
 svg.junk, svg.noise { box-shadow: 0 0 0 1px var(--line); }
 svg.arrow { fill: currentColor; }

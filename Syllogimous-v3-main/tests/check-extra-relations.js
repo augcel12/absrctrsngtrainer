@@ -6,7 +6,7 @@ const fs=require('fs'), vm=require('vm');
 const ROOT=process.argv[2];
 const files=['js/constants.js','js/generators/utils.js','js/generators/junk-emojis.js','js/generators/direction-pair-chooser.js',
  'js/generators/direction.js','js/generators/meta.js','js/generators/distinction.js','js/generators/extra-relations.js','js/generators/interrogate.js','js/generators/choice.js',
- 'js/generators/banned.js','js/generators/stimuli.js','js/generators/premise-html.js','js/generators/premise-reorder.js'];
+ 'js/generators/banned.js','js/generators/figures-data.js','js/generators/figures.js','js/generators/stimuli.js','js/generators/premise-html.js','js/generators/premise-reorder.js'];
 const ctx={console,Math,Date,JSON,structuredClone,Set,Map,Object,Array,Error,document:{},window:{}};
 vm.createContext(ctx);
 let src=files.map(f=>fs.readFileSync(ROOT+'/'+f,'utf8')).join('\n;\n');

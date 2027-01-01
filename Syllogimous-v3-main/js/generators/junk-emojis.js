@@ -247,6 +247,8 @@ function renderJunkEmojisText(text) {
         return new VisualNoise().generateVisualNoise(parseInt(seed), parseInt(splits));
     });
 
+    text = text.replaceAll(/\[fig\]([A-Z0-9]+)\[\/fig\]/g, (match, code) => figSVG(code));
+
     text = text.replaceAll(/\[svg\](\d+)\[\/svg\]/gi, (match, id) => {
         return REUSABLE_SVGS[id];
     });

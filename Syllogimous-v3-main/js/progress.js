@@ -304,6 +304,15 @@ class ProgressStore {
         document.getElementById('progress-stats').innerHTML = rows.map((r, i) => (i === 0
             ? ['', 'Today', 'This week', 'All'].map(h => `<span class="stats__head">${h}</span>`)
             : r.map(v => `<span>${v}</span>`)).join('')).join('');
+        // the same levels asked with two kinds of term: where they come out equal, the terms have stopped mattering
+        const since = (await getAllRRTProgress()).filter(q => q.terms);
+        const line = (kind, name) => {
+            const list = since.filter(q => q.terms === kind).slice(-200), right = list.filter(q => q.correctness === 'right');
+            const secs = right.map(q => q.timeElapsed / 1000).sort((a, b) => a - b);
+            return list.length < 20 ? '' : `${name} ${Math.round(100 * right.length / list.length)}% right` + (secs.length ? `, ${Math.round(secs[secs.length >> 1])} s` : '');
+        };
+        const words = line('words', 'Words'), figures = line('figures', 'Figures');
+        document.getElementById('terms-note').textContent = words && figures ? `Last 200 of each: ${words}. ${figures}.` : '';
     }
 }
 

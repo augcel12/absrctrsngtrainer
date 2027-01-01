@@ -380,6 +380,7 @@ function findStartingTimerState() {
 }
 
 function generateQuestion() {
+    newTerms();
     const analogyEnable = [
         savedata.enableDistinction,
         savedata.enableDirection,
@@ -494,6 +495,7 @@ function generateQuestion() {
         }
     }
     if (!q) return;
+    q.terms = termKind;
 
     if (!savedata.removeNegationExplainer && /is-negated/.test(JSON.stringify(q)))
         q.premises.unshift('<span class="negation-explainer">Invert the <span class="is-negated">Red</span> text</span>');

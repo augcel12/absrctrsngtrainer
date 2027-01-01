@@ -70,7 +70,7 @@ function solve(type, premises, claim) {
   await p.goto(process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/'); await p.waitForTimeout(400);
   const make = (t, ar, P, style) => p.evaluate(({ t, ar, P, style, N, TYPES }) => {
     for (const k of TYPES) savedata[k] = k === t;
-    Object.assign(savedata, { arity: ar, premises: P, answerStyle: style, enableInterrogate: false, enableNegation: false });
+    Object.assign(savedata, { arity: ar, premises: P, answerStyle: style, enableInterrogate: false, enableNegation: false, useFigures: false });
     for (const k of Object.keys(savedata)) if (/^override.*(Premises|Time)$/.test(k)) savedata[k] = null;
     const out = [], end = performance.now() + 9000;
     while (out.length < N && performance.now() < end) { const q = generateQuestion(); if (q) out.push({ v: q.isValid, p: q.premises, c: q.conclusion, o: q.choices, k: q.answerIndex }); }
