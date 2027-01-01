@@ -82,6 +82,29 @@ class IncorrectDirections {
         }
     }
 
+    // A wrong direction that is level on exactly `zeros` axes, as close to the right one as that allows:
+    // fewest axes changed, and mostly the axis where the two terms are least far apart (the one that is
+    // easy to lose track of). Null when nothing fits.
+    chooseLevelled(usedCoords, correctCoord, diffCoord, zeros) {
+        const moved = correctCoord.map((_, i) => usedCoords.some(c => c[i] !== 0));
+        const options = [];
+        const walk = (i, cur) => {
+            if (i < correctCoord.length) { for (const v of [-1, 0, 1]) walk(i + 1, [...cur, v]); return; }
+            if (cur.filter(v => v === 0).length !== zeros || cur.slice(0, 3).every(v => v === 0)) return;
+            const changed = cur.map((v, d) => d).filter(d => cur[d] !== correctCoord[d]);
+            if (!changed.length || changed.some(d => !moved[d])) return;
+            const far = changed.reduce((a, d) => a + Math.abs(diffCoord[d]), 0);
+            options.push({ cur, n: changed.length, w: 1 / (1 + far) ** 2 });
+        };
+        walk(0, []);
+        if (!options.length) return null;
+        const fewest = Math.min(...options.map(o => o.n));
+        const close = options.filter(o => o.n === fewest);
+        let r = Math.random() * close.reduce((a, o) => a + o.w, 0);
+        for (const o of close) if ((r -= o.w) <= 0) return o.cur;
+        return close[close.length - 1].cur;
+    }
+
     chooseIncorrectCoord(usedCoords, correctCoord, diffCoord, hardModeDimensions) {
         const incorrectCoords = this.createIncorrectConclusionCoords(usedCoords, correctCoord, diffCoord, hardModeDimensions);
         const picked = pickRandomItems(incorrectCoords, 1).picked[0];

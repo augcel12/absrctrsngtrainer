@@ -223,11 +223,23 @@ function arOpenOK(eng, facts, T, mode) {
     const opens = T.pairs.map(p => eng.pairOpen(MR, p));
     return mode === 'all' ? opens.every(Boolean) : opens.some(Boolean);
 }
+// A conclusion's wording with its terms and amounts taken out. True and false items are matched on this,
+// so how a conclusion is phrased says nothing about whether it holds. Counts ("exactly 2 of") stay: they
+// are part of the claim's form, not an amount.
+const AR_BLANKS = arRange(40).map(() => '_');
+function arForm(c) {
+    if (c.form === undefined) {
+        const t = c.html(AR_BLANKS, true).replace(/<[^>]+>/g, '');
+        c.form = /exactly \d/i.test(t) ? t : t.replace(/\d+/g, '#');
+    }
+    return c.form;
+}
 function arBuild(fam, P, k, opts = {}) {
     P = Math.max(2, P);
     const want = opts.want ?? coinFlip();
+    let spare = null;
     for (const tier of AR_TIERS) {
-        for (let attempt = 0; attempt < (fam.id.startsWith('space') ? 20 : 8); attempt++) {
+        for (let attempt = 0; attempt < (fam.attempts || (fam.id.startsWith('space') ? 20 : 8)); attempt++) {
             const N = fam.terms(P, k), h = fam.hidden(N), eng = fam.engine(N);
             const facts = arPremiseFacts(fam, h, N, P, k);
             if (!facts) continue;
@@ -239,27 +251,52 @@ function arBuild(fam, P, k, opts = {}) {
             // families may look at the premises when proposing conclusions (the linear and clause families
             // build their conclusions out of what the premises entail) and may veto a candidate (contexts)
             const cands = shuffle(fam.conclusions(h, N, k, opts, { facts, M, eng })).filter(c => !keys.has(c.key)).slice(0, wide ? 200 : 80);
-            let best = null, tried = 0;
+            const lower = facts.filter(f => f.arity < k);
+            const best = new Map();                     // wording -> { true: best candidate, false: best candidate }
+            const tried = { true: 0, false: 0 }, cap = wide ? 60 : 24;
             for (const c of cands) {
-                if (eng.valueM(M, c) !== want) continue;
+                const v = eng.valueM(M, c);
+                if (v === null || tried[v] >= cap) continue;
                 if (fam.accept && !fam.accept(eng, M, c, AR_TIERS.indexOf(tier))) continue;
-                if (++tried > (wide ? 60 : 24)) break;
-                if (facts.some(f => eng.value([f], c) === want)) continue;
-                const sup = arSupport(eng, facts, c, want);
+                tried[v]++;
+                if (facts.some(f => eng.value([f], c) === v)) continue;
+                const sup = arSupport(eng, facts, c, v);
                 if (sup.length < Math.max(2, Math.ceil(tier.frac * P))) continue;
                 const tops = sup.filter(f => f.arity === k);
                 if (!tops.length) continue;
                 // and not derivable at all without the top-arity premises: a minimal support that happens to
                 // contain one can still sit beside a second, lower-arity route to the same conclusion
-                if (eng.value(facts.filter(f => f.arity < k), c) === want) continue;
+                if (eng.value(lower, c) === v) continue;
                 if (tier.open !== 'none' && !tops.some(T => arOpenOK(eng, facts, T, tier.open))) continue;
                 const score = sup.length + (c.arity >= 3 ? 0.5 : 0) + Math.random() * 0.1;
-                if (!best || score > best.score) best = { c, sup, score };
+                const slot = best.get(arForm(c)) || {};
+                if (!slot[v] || score > slot[v].score) slot[v] = { c, sup, score };
+                best.set(arForm(c), slot);
+                // enough looking: this wording can go either way and both versions lean on most of the premises
+                if (slot.true && slot.false && Math.min(slot.true.score, slot.false.score) >= 0.75 * P) break;
             }
-            if (best) return { facts, h, N, concl: best.c, support: best.sup, isValid: want, tier, k };
+            // Only a wording that these premises could make either true or false is used, and it is chosen
+            // before looking at which of the two is wanted. Picking the best candidate for a truth value
+            // decided beforehand let the wording give the answer away (a true item was mostly "B or C",
+            // a false one mostly "directly over"), and an item could be passed without its premises.
+            let pick = null;
+            for (const slot of best.values()) {
+                if (slot.true && slot.false) {
+                    const score = Math.min(slot.true.score, slot.false.score);
+                    if (!pick || score > pick.score) pick = { slot, score };
+                } else if (!spare && slot[want]) {
+                    spare = { facts, h, N, concl: slot[want].c, support: slot[want].sup, isValid: want, tier, k };
+                }
+            }
+            if (pick) {
+                const b = pick.slot[want];
+                return { facts, h, N, concl: b.c, support: b.sup, isValid: want, tier, k };
+            }
         }
     }
-    return null;
+    // nothing here could go either way (very small items): hand back the one-sided item only when the
+    // caller has nowhere else to go
+    return opts.spare ? spare : null;
 }
 
 // ---------------------------------------------------------------- ORDER (linear: every wording)
@@ -770,6 +807,7 @@ function arQuestion(fam, P, extra) {
         const tries = kk === wantK ? (fam.tries || 6) : Math.min(3, fam.tries || 3);
         for (let t = 0; t < tries && !r; t++) r = arBuild(fam, P, kk, { analogy: extra.analogy });
     }
+    for (let kk = wantK; kk >= minK && !r; kk--) r = arBuild(fam, P, kk, { analogy: extra.analogy, spare: true });
     if (!r) return null;
     const k = r.k;
     const W = createStimuli(r.N + (fam.extraStimuli || 0));   // contexts names ride after the terms
@@ -934,7 +972,7 @@ function arSyllogismQuestion(sq, length) {
             }
             if (!best) continue;
             let concl = best.c;  // eslint-disable-line
-            if (!want) {
+            {
                 // a near miss of what does follow: converted, quantifier changed, or one term swapped,
                 // still possible but not implied
                 const mut = [];
@@ -942,9 +980,12 @@ function arSyllogismQuestion(sq, length) {
                 mut.push(arStatement(c.q, [...c.S.slice(0, -1), ...c.Y], [c.S[c.S.length - 1]]));
                 for (const q of ['A', 'E', 'I', 'O']) if (q !== c.q && (c.Y.length === 1 || q === 'A' || q === 'O')) mut.push(arStatement(q, c.S, c.Y));
                 for (const t of arRange(m)) if (!c.terms.includes(t)) { mut.push(arStatement(c.q, c.S, [t, ...c.Y.slice(1)])); mut.push(arStatement(c.q, [t, ...c.S.slice(1)], c.Y)); }
-                const good = shuffle(mut).filter(s => !keys.has(s.key) && eng.value(facts, s) === false);
+                // the near miss has to be worded like the one that follows, and is looked for either way,
+                // so the wording is the same whether the item ends up true or false
+                const shape = s => `${s.q}${s.S.length}${s.Y.length}`;
+                const good = shuffle(mut).filter(s => shape(s) === shape(c) && !keys.has(s.key) && eng.value(facts, s) === false);
                 if (!good.length) continue;
-                concl = good[0];
+                if (!want) concl = good[0];
             }
             const W = createStimuli(m);
             const premises = scramble(shuffle(facts.map(f => arSetHTML(f, W, false))));

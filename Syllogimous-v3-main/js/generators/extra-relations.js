@@ -32,6 +32,16 @@ function buildRelationTree(edgeCount, extraStimuli = 0) {
     return { words, extras, edges, neighbors };
 }
 
+// Same / opposite items come down to whether the number of opposites on the path is even. When every
+// premise is on the path you can count the opposites on the page and never link a single term, so from
+// four premises up at least one premise has to hang off it. Which ones count then has to be worked out.
+// (Three links can't branch and still leave anything to reason through.)
+function parityNeedsTracing(neighbors, a, b, length) {
+    if (savedata.enableConnectionBranching === false || length < 4) return true;
+    const edges = Object.values(neighbors).reduce((n, list) => n + list.length, 0) / 2;
+    return treePath(neighbors, a, b).length < edges;
+}
+
 // Edges on the unique tree path between a and b, each as [from, to] in walking order.
 function treePath(neighbors, a, b) {
     const prev = { [a]: null };
@@ -218,11 +228,19 @@ class RequirementQuestion {
         // Decide the orientation of the a-b path first, so true and false items have the
         // same path length and length is never a cue.
         // chain: every path edge points a -> b ("a requires ... requires b").
-        const chain = wantValid || coinFlip();
+        // False items with room for it break the chain in the middle and keep both ends pointing the right
+        // way: otherwise the two premises that name the asked terms settle it without the rest.
+        const inner = path.length - 2;
+        const midBreak = !wantValid && inner >= 1 && Math.random() < 0.8;
+        const chain = wantValid || (!midBreak && coinFlip());
         const flipAll = coinFlip();                 // chain may run b -> a instead
         const pathDir = {};                          // key -> [requirer, required]
         if (chain) {
             for (const [x, y] of path) pathDir[premiseKey(x, y)] = flipAll ? [y, x] : [x, y];
+        } else if (midBreak) {
+            const nBreaks = randomInclusive(1, Math.max(1, Math.ceil(inner / 2)));
+            const broken = new Set(pickRandomItems(path.slice(1, -1).map((_, i) => i + 1), nBreaks).picked);
+            path.forEach(([x, y], i) => pathDir[premiseKey(x, y)] = (broken.has(i) !== flipAll) ? [y, x] : [x, y]);
         } else {
             // broken chain: random orientations with at least one edge against the others
             let dirs;
@@ -262,7 +280,9 @@ class RequirementQuestion {
             { html: workStatement(a, b), valid: reaches(a, b), kind: 'work', x: a, y: b },
             { html: workStatement(b, a), valid: reaches(b, a), kind: 'work', x: b, y: a },
         ];
-        let pool = candidates.filter(c => c.valid === wantValid);
+        // a broken chain is asked in the direction its ends point, so the break is what has to be found
+        let pool = candidates.filter(c => c.valid === wantValid
+            && (!midBreak || (c.kind === 'work') === ((c.x === a) !== flipAll)));
         if (pool.length === 0) pool = candidates;    // cannot happen by construction; kept as a guard
         const chosen = pickRandomItems(pool, 1).picked[0];
 
@@ -320,7 +340,7 @@ class ContextsQuestion {
                 const [a, b] = new DirectionPairChooser().pickTwoDistantWords(neighbors);
                 const crossings = treePath(neighbors, a, b)
                     .filter(([x, y]) => conditionalKeys.has(premiseKey(x, y))).length;
-                if (crossings % 2 === 1) pair = [a, b];
+                if (crossings % 2 === 1 && (attempt > 120 || length < 5 || parityNeedsTracing(neighbors, a, b, length))) pair = [a, b];
             }
             if (!pair) continue;
 

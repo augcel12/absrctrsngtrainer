@@ -245,8 +245,10 @@ function arPerspectiveFamily() {
         // a build that fails here fails slowly (every heading assignment), and a second one rarely does better
         tries: 3,
         // 4^(N-1) headings times weak orders on two axes: five terms is the most that stays quick. A term
-        // needs about two statements (where it is, and how it is turned), so fewer terms than premises.
-        terms: (P, k) => Math.max(Math.min(k + 1, 5), Math.min(5, Math.ceil(P / 2) + 2)),
+        // needs about two statements (where it is, and how it is turned), so fewer terms than premises. Three
+        // premises over four terms never settle where anything is, so every item there came out false.
+        terms: (P, k) => Math.max(P <= 5 ? Math.max(3, Math.min(k, 5)) : Math.min(k + 1, 5), Math.min(5, Math.floor(P / 2) + 2)),
+        attempts: 5,
         hidden(N) {
             for (;;) {
                 const pts = arRange(N).map(() => [Math.floor(Math.random() * 3), Math.floor(Math.random() * 3)]);

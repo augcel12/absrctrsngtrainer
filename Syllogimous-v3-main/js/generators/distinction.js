@@ -125,9 +125,13 @@ class DistinctionQuestion {
     }
 
     create(length) {
-        this.generate(length);
+        let startWord, endWord;
+        for (let tries = 0; tries < 200; tries++) {
+            this.generate(length);
+            [startWord, endWord] = new DirectionPairChooser().pickTwoDistantWords(this.neighbors);
+            if (parityNeedsTracing(this.neighbors, startWord, endWord, length)) break;
+        }
 
-        let [startWord, endWord] = new DirectionPairChooser().pickTwoDistantWords(this.neighbors);
         if (coinFlip()) {
             this.conclusion = createBasicPremiseHTML(createSamePremise(startWord, endWord), false);
             this.isValid = this.bucketMap[startWord] === this.bucketMap[endWord];

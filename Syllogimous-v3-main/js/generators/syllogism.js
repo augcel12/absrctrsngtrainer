@@ -50,6 +50,18 @@ function getRandomInvalidRule() {
     return rule;
 }
 
+// A rule that fails by one change: a valid one with the form of one premise, or the figure, altered and the
+// conclusion's form kept. True and false items then share the same conclusions and nearly the same
+// premises; random rules gave "some ... is not ..." away as true about two times in three.
+function getNearMissRule() {
+    for (let tries = 0; tries < 200; tries++) {
+        const rule = validRules[Math.floor(Math.random() * validRules.length)].split('');
+        const spot = pickRandomItems([0, 1, 3], 1).picked[0];
+        rule[spot] = spot === 3 ? '' + randomInclusive(1, 4) : '' + randomInclusive(0, 3);
+        if (!validRules.includes(rule.join(''))) return rule.join('');
+    }
+    return getRandomInvalidRule();
+}
 
 function isPremiseSimilarToConlusion(premises, conclusion) {
     const subjectsOfPremises = premises.map(p => extractSubjects(p));
@@ -91,12 +103,12 @@ class SyllogismQuestion {
                     rule
                 );
             } else {
-                rule = getRandomInvalidRule();
+                rule = getNearMissRule();
                 [a, b, conclusion] = getSyllogism(
                     bucket[0],
                     bucket[1],
                     bucket[2],
-                    getRandomInvalidRule()
+                    rule
                 );
             }
             premises.push(a);

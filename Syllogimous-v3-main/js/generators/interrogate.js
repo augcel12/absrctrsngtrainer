@@ -54,35 +54,47 @@ function arInterrogateQueries(fam, r, W, n, keep) {
         const pool = shuffle(fam.conclusions(r.h, r.N, r.k, {}, { facts: r.facts, M, eng }))
             .filter(c => !banned.has(c.key));
 
-        const picked = [], usedKeys = new Set(), termSets = [];
-        const freshTerms = c => {
-            const key = (c.terms || []).slice().sort((a, b) => a - b).join(',');
-            return !termSets.includes(key) && (termSets.push(key), true);
-        };
-        const take = want => {
-            for (const c of pool) {
-                if (usedKeys.has(c.key)) continue;
-                const v = eng.valueM(M, c);
-                if (v !== want) continue;
-                // a claim one premise settles on its own asks nothing of the rest of the structure
-                if (v !== null && r.facts.some(f => eng.value([f], c) === v)) continue;
-                if (!freshTerms(c)) continue;
-                usedKeys.add(c.key);
-                picked.push({ html: c.html(W, true), answer: v, ...(keep ? { fact: c } : {}) });
-                return true;
-            }
-            return false;
-        };
-
-        // independent target per slot, so the mix is never a fixed "one of each"
-        const wants = [];
-        for (let i = 0; i < n; i++) wants.push(arPick([true, false, null]));
-        // but a set that is all one answer is a giveaway, so force at least one that differs
-        if (wants.every(w => w === wants[0])) wants[0] = arPick([true, false, null].filter(w => w !== wants[1]));
-
-        for (const w of wants) {
-            if (!take(w)) { if (!take(true) && !take(false) && !take(null)) break; }
+        // candidates sorted by wording, then by answer. A wording that could only have one answer here is
+        // used last, and the answer is drawn after the wording, so the phrasing of a question and how
+        // often "must be true" comes up tell you nothing.
+        const groups = new Map();
+        for (const c of pool.slice(0, 220)) {
+            const v = eng.valueM(M, c);
+            // a claim one premise settles on its own asks nothing of the rest of the structure
+            if (v !== null && r.facts.some(f => eng.value([f], c) === v)) continue;
+            const g = groups.get(arForm(c)) || groups.set(arForm(c), new Map()).get(arForm(c));
+            (g.get(v) || g.set(v, []).get(v)).push(c);
         }
+        const picked = [], termSets = new Set();
+        const termKey = c => (c.terms || []).slice().sort((a, b) => a - b).join(',');
+        const take = (g, v) => {
+            const list = g.get(v);
+            const i = list.findIndex(c => !termSets.has(termKey(c)));
+            if (i < 0) { g.delete(v); return false; }
+            const c = list.splice(i, 1)[0];
+            if (!list.length) g.delete(v);
+            termSets.add(termKey(c));
+            picked.push({ html: c.html(W, true), answer: v, ...(keep ? { fact: c } : {}) });
+            return true;
+        };
+        for (let guard = 0; picked.length < n && guard < 200; guard++) {
+            const live = [...groups.values()].filter(g => g.size);
+            if (!live.length) break;
+            // wordings where all three answers are open come up most
+            const open = live.flatMap(g => (g.size === 3 ? [g, g, g, g, g, g] : g.size === 2 ? [g] : []));
+            const g = arPick(open.length ? open : live);
+            take(g, arPick([...g.keys()]));
+        }
+        // a set that is all one answer is a giveaway: trade one for a different answer when there is one
+        if (picked.length === n && picked.every(x => x.answer === picked[0].answer)) {
+            const same = picked[0].answer;
+            for (const g of shuffle([...groups.values()])) {
+                const v = [...g.keys()].find(k => k !== same);
+                if (v === undefined) continue;
+                if (take(g, v)) { picked.shift(); break; }
+            }
+        }
+
         return picked.length === n ? shuffle(picked) : null;
     } catch (e) { return null; }
 }

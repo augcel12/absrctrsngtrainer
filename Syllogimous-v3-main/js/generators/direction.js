@@ -274,20 +274,24 @@ class DirectionQuestion {
         let [wordCoordMap, neighbors, premises, usedDirCoords] = [];
         let [numInterleaved, numTransforms] = this.getNumTransformsSplit(length);
         const branchesAllowed = Math.random() < 0.75;
-        while (true) {
-            if (this.generator.shouldUseAnchor()) {
-                [wordCoordMap, neighbors, premises, usedDirCoords] = this.createWordMapAnchor(length, branchesAllowed);
-            } else if (numInterleaved > 0) {
-                [wordCoordMap, neighbors, premises, usedDirCoords] = this.createWordMapInterleaved(length);
-            } else {
-                [wordCoordMap, neighbors, premises, usedDirCoords] = this.createWordMap(length, branchesAllowed);
+        const draw = () => {
+            while (true) {
+                let map;
+                if (this.generator.shouldUseAnchor()) {
+                    map = this.createWordMapAnchor(length, branchesAllowed);
+                } else if (numInterleaved > 0) {
+                    map = this.createWordMapInterleaved(length);
+                } else {
+                    map = this.createWordMap(length, branchesAllowed);
+                }
+                const [a, b] = this.pairChooser.pickTwoDistantWords(map[1]);
+                const [diff, dir] = getConclusionCoords(map[0], a, b);
+                if (dir.slice(0, 3).some(c => c !== 0)) return { map, a, b, diff, dir };
             }
-            [startWord, endWord] = this.pairChooser.pickTwoDistantWords(neighbors);
-            [diffCoord, conclusionCoord] = getConclusionCoords(wordCoordMap, startWord, endWord);
-            if (conclusionCoord.slice(0, 3).some(c => c !== 0)) {
-                break;
-            }
-        }
+        };
+        const drawn = draw();
+        [wordCoordMap, neighbors, premises, usedDirCoords] = drawn.map;
+        [startWord, endWord, diffCoord, conclusionCoord] = [drawn.a, drawn.b, drawn.diff, drawn.dir];
 
         let operations;
         let hardModeDimensions;
@@ -308,7 +312,12 @@ class DirectionQuestion {
         }
         else {            // wrong
             isValid = false;
-            const incorrectCoord = this.incorrectDirections.chooseIncorrectCoord(usedDirCoords, conclusionCoord, diffCoord, hardModeDimensions);
+            // How many axes a false direction names is taken from another item of the same size, so it is as
+            // often plain (North) or diagonal (North-East) as a true one. Shifting the true direction by one
+            // step turned most false ones plain: at 8 premises "plain means false" was right 64% of the time.
+            const level = (numTransforms === 0 && length > 2) ? draw().dir.filter(c => c === 0).length : null;
+            const incorrectCoord = (level !== null && this.incorrectDirections.chooseLevelled(usedDirCoords, conclusionCoord, diffCoord, level))
+                || this.incorrectDirections.chooseIncorrectCoord(usedDirCoords, conclusionCoord, diffCoord, hardModeDimensions);
             conclusion = this.generator.createDirectionStatement(startWord, endWord, incorrectCoord);
         }
 
