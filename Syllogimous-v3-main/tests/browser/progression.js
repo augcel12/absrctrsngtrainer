@@ -39,6 +39,23 @@ const { chromium } = require('playwright');
     ok('back to arity 2 restores its levels', lv('space-two-d')[0] === 5 && lv('space-two-d')[1] === 50, lv('space-two-d'));
     savedata.arity = 4; syncArityLevels();
     ok('arity 4 kept its own levels', lv('space-two-d')[0] === 7 && lv('space-two-d')[1] === 70, lv('space-two-d'));
+    // placement: a type with no level climbs every 3 right until its first miss, then waits for a run of 20
+    Object.assign(savedata, { arity: 2, premises: 3, timer: 30 }); syncArityLevels();
+    savedata.overrideGroupingPremises = savedata.overrideGroupingTime = null; appState.run.streak = 0; appState.run.inRun = [];
+    for (let i = 0; i < 6; i++) ans('grouping', true);
+    ok('placement: 6 right from 3 premises reaches 5', lv('grouping')[0] === 5 && lv('grouping')[1] === 50, lv('grouping'));
+    ans('grouping', false);
+    ok('placement: the first miss steps back one and ends it', lv('grouping')[0] === 4 && !isPlacing('grouping'), lv('grouping'));
+    for (let i = 0; i < 6; i++) ans('grouping', true);
+    ok('after placement 6 right change nothing', lv('grouping')[0] === 4, lv('grouping'));
+    ok('a type that already has a level is never placed', !isPlacing('space-two-d'));
+    // four choices keep their own levels
+    savedata.overrideDirectionPremises = 7; savedata.overrideDirectionTime = 70;
+    savedata.answerStyle = 'choice'; syncArityLevels();
+    ok('four choices start from the true / false level', lv('space-two-d')[0] === 7, lv('space-two-d'));
+    savedata.overrideDirectionPremises = 5;
+    savedata.answerStyle = 'tf'; syncArityLevels();
+    ok('and leave it alone', lv('space-two-d')[0] === 7, lv('space-two-d'));
     return out;
   });
   console.log(r.join('\n')); console.log('errors', errs); await b.close();

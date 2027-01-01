@@ -1,25 +1,25 @@
 // Plays the real page through its own buttons: every family, formats, interrogate,
 // explanations, auto progression. Reports errors, stalls and what the level did.
 const { chromium } = require('playwright');
-const N = +process.argv[2] || 120, ACC = +(process.argv[3] || 0.8), ARITY = process.argv[4] || '3';
+const N = +process.argv[2] || 120, ACC = +(process.argv[3] || 0.8), ARITY = process.argv[4] || '3', STYLE = process.argv[5] || 'tf';
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 5).join(' | '))); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await p.goto((process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/'));
   await p.waitForTimeout(500);
-  await p.evaluate(({ ARITY }) => {
+  await p.evaluate(({ ARITY, STYLE }) => {
     Object.assign(savedata, {
       enableDistinction: true, enableDirection: true, enableDirection3D: true,
-      enableRequirement: true, enableContexts: true, enableBalance: true, enableRing: true, enableHierarchy: true, enableMapping: true, enableDifference: true, enableIntervals: true, enablePerspective: true,
+      enableRequirement: true, enableContexts: true, enableBalance: true, enableRing: true, enableHierarchy: true, enableMapping: true, enableDifference: true, enableIntervals: true, enablePerspective: true, enableGrouping: true,
       enableFmtName: true, enableFmtMissing: true, enableFmtRepair: true, enableInterrogate: true, interrogateChance: 30,
       explainOnMiss: true, autoProgression: true, autoProgressionTrailing: 10, enableNegation: true,
       arity: ARITY, premises: 3, timer: 120,
     });
-    appState.fastUi = true;
+    savedata.answerStyle = STYLE;
     refresh();
-    const t = document.querySelector('#timer-toggle'); if (!t.checked) t.click();
-  }, { ARITY });
+    startApp();
+  }, { ARITY, STYLE });
   const kinds = {}, stats = { stalls: 0, levels: [] };
   let lastKey = '';
   for (let i = 0; i < N; i++) {
@@ -35,6 +35,9 @@ const N = +process.argv[2] || 120, ACC = +(process.argv[3] || 0.8), ARITY = proc
       if (!info.fmt) {
         const sayTrue = right ? info.valid : !info.valid;
         await p.click(sayTrue ? '#true-button' : '#false-button', { timeout: 3000 });
+      } else if (info.fmt === 'choice') {
+        const at = await p.evaluate(() => question.answerIndex);
+        await (await p.$$('.fmt-panel .answer'))[right ? at : (at + 1 + Math.floor(Math.random() * 3)) % 4].click();
       } else if (info.fmt === 'interrogate') {
         await p.click('.fmt-panel .fmt-submit', { timeout: 3000 });
         const answers = await p.evaluate(() => question.queries.map(q => q.answer));

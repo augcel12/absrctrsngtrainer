@@ -1,5 +1,4 @@
 const oldSettingsKey = "sllgms-v3";
-const imageKey = 'sllgms-v3-background';
 const profilesKey = 'sllgms-v3-profiles';
 const selectedProfileKey = 'sllgms-v3-selected-profile';
 const appStateKey = 'sllgms-v3-app-state';
@@ -7,20 +6,15 @@ const appStateKey = 'sllgms-v3-app-state';
 let appState = {
     "score": 0,
     "questions": [],
-    "backgroundImage": null,
-    "gameAreaColor": "#1B1C1EE6",
-    "gameAreaLightColor": "#FBFBFA",
-    "isExperimentalOpen": false,
-    "isLegacyOpen": false,
     "sfx": "none",
-    "fastUi": true,
-    "staticButtons": true,
-    "darkMode": true,
+    "darkMode": false,
+    "timerOn": true,
+    "layout": 2,
 };
 
 let savedata = {
     "version": 3,
-    "premises": 2,
+    "premises": 3,
     "timer": 30,
     "enableDistinction": true,
     "linearWording": 'topunder,comparison,contains',
@@ -87,7 +81,7 @@ let savedata = {
     "enableTransformScale": true,
     "enableTransformRotate": false,
     "enableTransformInterleave": false,
-    "autoProgression": false,
+    "autoProgression": true,
     "autoProgressionGoal": 10,
     "autoProgressionTrailing": 20,
     "spoilerConclusion": false,

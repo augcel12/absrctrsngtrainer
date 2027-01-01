@@ -249,7 +249,7 @@ function createStepsHTML(q) {
         s += `<div class="xp-step"><span class="xp-step__n">${st.n}</span><div class="xp-step__body">`
            + `<div class="xp-step__from">${join(st.from)}</div><div class="xp-step__to"><span class="xp-step__arrow">⇒</span>${st.to}</div></div></div>`;
     }
-    const verdict = d.last.holds ? 'so the conclusion is true' : 'so the conclusion can\'t be true';
+    const verdict = d.last.holds ? 'so it must be true' : 'so it can\'t be true';
     s += `<div class="xp-step is-last"><span class="xp-step__n">∴</span><div class="xp-step__body">`
        + `<div class="xp-step__from">${join(d.last.from)}</div><div class="xp-step__to"><span class="xp-step__arrow">⇒</span>${verdict}</div></div></div>`;
     return s + '</div>';
@@ -278,7 +278,7 @@ function xpChain(q) {
 function createChainHTML(q) {
     if (!Array.isArray(q.chainIdx) || !q.chainIdx.length) return '';
     return '<div class="xp-chain">' + q.chainIdx.map((i, n) => `<div class="xp-chain__p"><span class="xp-step__n">${n + 1}</span><span>${q.premises[i]}</span></div>`).join('')
-        + `<div class="xp-chain__p is-last"><span class="xp-step__n">∴</span><span>${q.isValid ? 'Put together, these make the conclusion true' : 'Put together, these rule the conclusion out'}</span></div></div>`;
+        + `<div class="xp-chain__p is-last"><span class="xp-step__n">∴</span><span>${q.isValid ? 'Put together, these make it true' : 'Put together, these rule it out'}</span></div></div>`;
 }
 
 // the premises that settle it, when no steps could be worked out
@@ -346,6 +346,10 @@ function xpModelHTML(q) {
 
 function xpAnswerHTML(q) {
     if (q.queryAnswers) return `<div class="xp-sec">What was asked, and what followed</div>${createQueryResultHTML(q)}`;
+    if (q.format === 'choice') {
+        return `<div class="miss-explanation__answer is-true">The answer is ${'ABCD'[q.answerIndex]}</div><div class="xp-choices">`
+            + q.choices.map((c, i) => `<div class="xp-choice${i === q.answerIndex ? ' is-right' : i === q.choicePick ? ' is-wrong' : ''}"><span>${'ABCD'[i]}</span><span>${c}${i === q.choicePick && i !== q.answerIndex ? ' <em>your answer</em>' : ''}</span></div>`).join('') + '</div>';
+    }
     const v = q.isValid;
     return `<div class="miss-explanation__answer ${v ? 'is-true' : 'is-false'}">${v ? 'True' : 'False'}</div>`
          + `<div class="miss-explanation__conclusion">${q.conclusion}</div>`;
@@ -373,7 +377,7 @@ function showExplanationModal(question) {
     const q = renderJunkEmojis(question);
     const box = document.createElement('div');
     box.className = 'miss-explanation is-history';
-    box.innerHTML = `<div class="miss-explanation__inner">${createMissExplanationHTML(q)}<button class="miss-explanation__continue">Close</button></div>`;
+    box.innerHTML = `<div class="miss-explanation__inner"><div class="miss-explanation__scroll">${createMissExplanationHTML(q)}</div><button class="miss-explanation__continue btn btn--main">Close</button></div>`;
     const close = () => box.remove();
     box.addEventListener('click', e => { if (e.target === box) close(); });
     box.querySelector('button').addEventListener('click', close);
@@ -390,5 +394,5 @@ function createExplanationButton(q) {
     const has = q.support || q.explainHTML || q.derivation || q.deriveId !== undefined || (q.category === 'Syllogism' && q.rule)
         || q.wordCoordMap || q.bucket || q.buckets || q.subresults || q.states || q.weights || q.numberLine || q.bars
         || q.facing || q.ring || q.regions || q.needs || q.lines || q.modelNote;
-    return has ? '<button class="explanation-button">Explanation</button>' : '';
+    return has ? '<button class="explanation-button btn" type="button">Explanation</button>' : '';
 }

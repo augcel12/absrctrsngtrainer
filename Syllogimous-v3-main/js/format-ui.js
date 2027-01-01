@@ -2,6 +2,7 @@
 // when the current question has a `format`, and hands the result to submitFormatAnswer().
 
 const FMT_PROMPT_LABEL = {
+    choice: 'Which one must be true?',
     interrogate: 'Study the arrangement',
     name: 'What is the relation?',
     missing: 'A premise is missing. Make all of these true',
@@ -107,6 +108,29 @@ function askInterrogate(q, panel, finish) {
     panel.appendChild(row);
 }
 
+// four statements, one of which follows: a tap (or 1-4 / A-D) answers
+function renderChoices(q, panel) {
+    panel.classList.add('answers');
+    q.choices.forEach((html, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'answer';
+        b.tabIndex = -1;
+        b.innerHTML = `<span class="answer__key">${'ABCD'[i]}</span><span>${renderJunkEmojisText(html)}</span>`;
+        b.addEventListener('click', () => pickChoice(i));
+        panel.appendChild(b);
+    });
+}
+function pickChoice(i) {
+    if (!canAnswer() || !question.choices || !question.choices[i]) return;
+    const buttons = document.querySelectorAll('.fmt-panel .answer');
+    if (buttons[i]) buttons[i].classList.add('is-picked');
+    buttons.forEach(b => b.disabled = true);
+    const r = choiceCheck(question, i);
+    question.choicePick = i;
+    submitFormatAnswer(r.correct, r.text);
+}
+
 function renderFormatPanel(q) {
     const buttons = document.querySelector('.confirmation-buttons');
     if (!q || !q.format) {
@@ -119,6 +143,8 @@ function renderFormatPanel(q) {
     const panel = document.createElement('div');
     panel.className = 'fmt-panel';
     displayText.appendChild(panel);
+
+    if (q.format === 'choice') return renderChoices(q, panel);
 
     const state = { a: null, b: null, rel: null };
     const error = document.createElement('div');
@@ -197,11 +223,7 @@ function renderFormatPanel(q) {
             timerRunning = false;
             clearTimeout(timerInstance);
             displayText.querySelectorAll('.formatted-premise, .formatted-operation, .transform-header,'
-                + ' .preamble, .postamble, .formatted-conclusion').forEach(el => el.remove());
-            const gone = document.createElement('div');
-            gone.className = 'preamble';
-            gone.textContent = 'Premises hidden';
-            panel.parentNode.insertBefore(gone, panel);
+                + ' .postamble, .formatted-conclusion').forEach(el => el.remove());
             askInterrogate(q, panel, finish);
         }, 'Hide the premises'));
         panel.appendChild(start);

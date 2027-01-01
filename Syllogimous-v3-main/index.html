@@ -1,1455 +1,293 @@
 <!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="UTF-8">
-		<title>Syllogimous Arity</title>
-		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<!-- ios support -->
-		<link rel="apple-touch-icon" href="icons/icon-72x72.png" />
-		<link rel="apple-touch-icon" href="icons/icon-96x96.png" />
-		<link rel="apple-touch-icon" href="icons/icon-128x128.png" />
-		<link rel="apple-touch-icon" href="icons/icon-144x144.png" />
-		<link rel="apple-touch-icon" href="icons/icon-152x152.png" />
-		<link rel="apple-touch-icon" href="icons/icon-192x192.png" />
-		<link rel="apple-touch-icon" href="icons/icon-384x384.png" />
-		<link rel="apple-touch-icon" href="icons/icon-512x512.png" />
-		<meta name="apple-mobile-web-app-status-bar" content="#2bdef9" />
-		<meta name="theme-color" content="#2bdef9" />
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Syllogimous</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+	<meta name="theme-color" content="#ffffff">
+	<link rel="icon" type="image/png" href="favicon.png">
+	<link rel="stylesheet" href="css/app.css">
+	<link rel="stylesheet" href="css/explain.css">
+</head>
+<body>
+<header class="top">
+	<div class="top__side"><span class="display_label_type"></span></div>
+	<div class="top__mid"><span id="clock" class="clock" role="timer"></span><button id="pause-button" class="link" type="button">Pause</button></div>
+	<nav class="top__side top__nav"><button class="link" type="button" data-panel="panel-progress">Progress</button><button class="link" type="button" data-panel="panel-settings">Settings</button></nav>
+	<div class="timer"><div class="timer__bar" style="width:100%"></div></div>
+</header>
 
-		<link rel="icon" type="image/png" href="favicon.png">
-		<link rel="stylesheet" href="css/codec.css">
-		<link rel="stylesheet" href="fonts/cool/coolicons.css">
-		<link rel="stylesheet" href="css/styles.css">
-		<link rel="stylesheet" href="css/arity.css">
-		<link rel="stylesheet" href="css/minimal.css">
-		<link rel="stylesheet" href="css/explain.css">
-		<style id="live-styles"></style>
-	</head>
-	<body>
-		<div class="feedback feedback--wrong">
-			<span>WRONG</span>
-			<div class="line"></div>
-			<div class="noise-bg"></div>
+<main class="page">
+	<section id="start-screen" class="start">
+		<h1>Ready?</h1>
+		<p id="start-note" class="start__note"></p>
+		<div id="start-levels" class="start__levels"></div>
+		<button id="start-button" class="btn btn--main" type="button">Start</button>
+	</section>
+
+	<section id="pause-screen" class="start" hidden>
+		<h1>Paused</h1>
+		<p class="start__note">The question is hidden and the clock is stopped.</p>
+		<button id="resume-button" class="btn btn--main" type="button">Resume</button>
+	</section>
+
+	<section id="game-area" class="game-area" hidden>
+		<div class="qhead"><span class="qhead__n">Question <span id="q-number">1</span></span><span class="display_label_level"></span><span id="verdict" class="verdict" aria-live="polite"></span></div>
+		<div id="spoiler-area">
+			<div class="carousel">
+				<div class="carousel__head"><span class="carousel_display_label_type"></span> <span class="carousel_display_label_progress"></span></div>
+				<div class="carousel_display_text"></div>
+				<div class="btns"><button id="carousel-back" class="btn" type="button" disabled>Back</button><button id="carousel-next" class="btn" type="button">Next</button></div>
+			</div>
+			<div class="display-outer"><div class="display_text"></div></div>
 		</div>
-
-		<div class="feedback feedback--missed">
-			<span>MISSED</span>
-			<div class="line"></div>
-			<div class="noise-bg"></div>
+		<button id="reveal-button" class="btn btn--main reveal" type="button" hidden>Show the question</button>
+		<div class="confirmation-buttons">
+			<button id="true-button" class="answer" type="button" onclick="checkIfTrue()" tabindex="-1"><span class="answer__key">1</span><span>True</span></button>
+			<button id="false-button" class="answer" type="button" onclick="checkIfFalse()" tabindex="-1"><span class="answer__key">2</span><span>False</span></button>
 		</div>
+	</section>
+</main>
 
-		<div class="feedback feedback--right">
-			<span>RIGHT</span>
-			<div class="line"></div>
-			<div class="noise-bg"></div>
-		</div>
+<footer class="foot">
+	<div class="foot__side" id="level-note"></div>
+	<div id="progress-tracker" class="run"><span class="run__bar"><span class="run__fill"></span></span><span class="run__text"></span></div>
+	<div class="foot__side foot__right" id="goal-note"></div>
+</footer>
 
-		<div class="main-view">
+<div id="panel-shade" class="shade" hidden></div>
 
-			<input id="offcanvas-settings"
-				   type="checkbox"
-				   hidden>
-			<div id="sidebar-settings" class="offcanvas offcanvas--left">
-				<div class="offcanvas-body ffmono">
-					<div style="direction: ltr;">
-						<div class="mb-1"></div>
-						<div class="mb-1">
-							<span class="mb-05">Current Profile</span>
-							<div class="profile-container">
-							  <div class="profile-dropdown">
-							    <input type="text" class="profile-input" id="profile-input" placeholder="">
-							    <span class="profile-arrow" id="profile-arrow">▼</span>
-							    <div class="profile-list" id="profile-list">
-							    </div>
-								</div>
-								<div class="profile-plus" id="profile-plus">+</div>
-								<div class="profile-share" id="profile-share"><span class="icon"><i class="ci-Share_iOS_Export"></i></span><span class="text">Share</span></div>
-								<div class="profile-copied" id="profile-copied">URL copied to clipboard</div>
-							</div>
-						</div>
-						<div class="set-sec">Difficulty</div>
-						<div class="mb-2">
-							<div class="inline-input__outer big-input">
-								Global Premises
-								<span class="inline-input__inner">
-									<input id="p-5" type="number" min="1" max="100" value="2" style="width: 5ch">qty
-								</span>
-							</div>
-						</div>
-						<div class="mb-2">
-							<div class="inline-input__outer big-input">
-								Arity
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text">
-										How many terms one premise<br>
-										binds at once. Every relation<br>
-										type and every answer format<br>
-										has them.<br>
-										<br>
-										2: classic (A is left of B)<br>
-										3: + "A is between B and C",<br>
-										"A requires B or C",<br>
-										"A is level with B or C"<br>
-										4: + "A is left of B exactly<br>
-										when C is left of D", "Exactly 2<br>
-										of B, C and D are same as A",<br>
-										"1 A and 2 B balance 3 C"<br>
-										5: + "Exactly one of A, B and C<br>
-										is between D and E", "Exactly<br>
-										2 of B, C, D and E are left<br>
-										of A"<br>
-										<br>
-										At 3+ the conclusion always<br>
-										needs a top-arity premise<br>
-										that can't be looked up in<br>
-										pieces, and can't be reached<br>
-										without it. The dial doesn't<br>
-										change the time limit.<br>
-										Analogy and Mapping stop at<br>
-										4; the label shows the arity<br>
-										an item really has.<br>
-										<br>
-										Difference, Intervals and<br>
-										Perspective bring their own:<br>
-										sums against sums, spans<br>
-										between spans, and counts<br>
-										and orders seen from one<br>
-										term's point of view.<br>
-									</div>
-								</div>
-								<span class="inline-input__inner">
-									<select id="p-100" class="form-select ffmono">
-										<option value="2">2 classic</option>
-										<option value="3">3 ternary</option>
-										<option value="4">4 quaternary</option>
-										<option value="5">5 quinary</option>
-									</select>
-								</span>
-							</div>
-						</div>
-						<div class="set-sec">Item modes</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-113" type="checkbox">
-									<label class="switch" for="p-113"></label>
-								</div>
-								<label for="p-113" style="max-width: 170px;">Interrogate</label>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text">
-										A true/false item tells you<br>
-										which pair it cares about, so<br>
-										one chain is all you ever<br>
-										have to work out.<br>
-										<br>
-										Here it does not. You study<br>
-										the premises, hide them, and<br>
-										only then are asked several<br>
-										things about different parts<br>
-										of the arrangement. They do<br>
-										not come back.<br>
-										<br>
-										Each answer is must be true,<br>
-										can't be true, or can't tell,<br>
-										so one arrangement that fits<br>
-										is not enough — you need what<br>
-										every arrangement that fits<br>
-										agrees on.<br>
-										<br>
-										Each answer counts toward the<br>
-										level: two of three right is<br>
-										worth two thirds. Only a clean<br>
-										sweep counts as right.<br>
-										<br>
-										The clock is the item's usual<br>
-										one. It covers the study and<br>
-										stops when you hide the<br>
-										premises.<br>
-									</div>
-								</div>
-							</div>
-							<ul class="explainer">
-								<li>Rides items built on the arity engine: every type at arity 3+, and Ring, Hierarchy, Mapping, Difference, Intervals and Perspective at any setting</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									How often
-									<span class="inline-premise-spinner"><input id="p-114" type="number" placeholder="" min="0" max="100" value="35" style="width: 5ch">%</span>
-								</span>
-								<span class="single-input">
-									Questions
-									<span class="inline-premise-spinner"><input id="p-115" type="number" placeholder="" min="2" max="6" value="3" style="width: 5ch">each</span>
-								</span>
-							</div>
-						</div>
-					<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-101" type="checkbox">
-									<label class="switch" for="p-101"></label>
-								</div>
-								<label for="p-101" style="max-width: 170px;">Explain after a miss</label>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text">
-										After a wrong or timed-out<br>
-										answer, show the premises<br>
-										that settle it and the<br>
-										hidden arrangement before<br>
-										moving on.<br>
-									</div>
-								</div>
-							</div>
-						</div>
-						<div class="set-sec">Progression</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-41" type="checkbox">
-									<label class="switch" for="p-41"></label>
-								</div>
-								<label for="p-41" style="max-width: 170px;">Enable Auto Progression</label>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text">
-										Every type has its own level<br>
-										(premises and time) at each<br>
-										arity.<br>
-										<br>
-										Up: a run of right answers in<br>
-										a row (20) across everything,<br>
-										each item at its own type's<br>
-										level. One miss breaks it. The<br>
-										types in the run that were<br>
-										right 3+ times in a row at<br>
-										their level go up.<br>
-										<br>
-										Down: 2 misses in a type's<br>
-										last 8 items step that type<br>
-										down, and only that type.<br>
-										<br>
-										Up adds a premise once the<br>
-										time is within the budget per<br>
-										premise; until then it takes<br>
-										time off. Down adds time, then<br>
-										drops a premise.<br>
-										<br>
-										Only applies when the<br>
-										timer is active.<br>
-									</div>
-								</div>
-								<span class="dropdown-settings">
-									<a style="margin-left: 0.5rem;" id="progression-settings-button" class="settings-gear"><img src="img/gear-solid.svg" alt="Settings Icon" width="20" height="20"></a>
-									<div id="progression-dropdown" class="dropdown">
-										<div class="dropdown-item">
-											Right in a row to level up
-											<span class="inline-premise-spinner">
-												<input id="p-49" type="number" placeholder="" value="20" min="5" max="50" style="width: 5ch">q
-											</span>
-										</div>
-										<div class="dropdown-item">
-											Time budget per premise
-											<span class="inline-premise-spinner">
-												<input id="p-42" type="number" placeholder="" value="10" min="1" max="60" style="width: 5ch">sec
-											</span>
-										</div>
-										<div class="dropdown-item">
-											Speed-up step
-											<span class="inline-premise-spinner">
-												<input id="p-68" type="number" placeholder="" value="5" min="1" max="50" style="width: 5ch">sec
-											</span>
-										</div>
-										<div class="dropdown-item">
-											Slow-down step
-											<span class="inline-premise-spinner">
-												<input id="p-69" type="number" placeholder="" value="5" min="1" max="50" style="width: 5ch">sec
-											</span>
-										</div>
-									</div>
-								</span>
-							</div>
-						</div>
+<aside id="panel-settings" class="panel" hidden>
+	<div class="panel__head"><h2>Settings</h2><button class="btn" type="button" data-close>Done</button></div>
+	<div class="panel__body">
+<section class="set">
+<h3>Questions</h3>
+<label class="field"><span class="field__text">Answer<span class="note">Four choices asks which of four statements must be true. Nothing tells you in advance which terms matter, and a guess is right 1 time in 4 instead of 1 in 2.</span></span>
+<select id="p-130"><option value="tf">True or false</option><option value="choice">Four choices</option></select></label>
+<label class="field"><span class="field__text">Premises<span class="note">For types without a level of their own yet</span></span><span class="field__in"><input id="p-5" type="number" min="1" max="100"></span></label>
+<label class="field"><span class="field__text">Arity<span class="note">How many terms one premise ties together. It never changes the time.</span></span>
+<select id="p-100"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+<label class="opt"><input id="timer-toggle" type="checkbox" checked><span class="opt__text">Timer<span class="note">Levels and progress are only kept for timed questions</span></span></label>
+<label class="field"><span class="field__text">Time per question<span class="note">For types without a level of their own yet</span></span><span class="field__in"><input id="timer-input" type="number" min="1" value="30"><span class="unit">sec</span></span></label>
+<label class="opt"><input id="p-41" type="checkbox"><span class="opt__text">Levels adjust themselves<span class="note">20 right in a row raises every type you got right 3 or more times in the run. 2 misses in a type’s last 8 lowers that type. A type you have never levelled climbs every 3 right until its first miss.</span></span></label>
+<label class="field"><span class="field__text">Daily goal</span><span class="field__in"><input id="p-63-optional" type="number" min="1" max="360"><span class="unit">min</span></span></label>
+<label class="field"><span class="field__text">Weekly goal</span><span class="field__in"><input id="p-64-optional" type="number" min="1" max="2500"><span class="unit">min</span></span></label>
+</section>
 
-						<div class="mb-2">
-						  <div class="inline-input__outer">
-								Progress Targets
-								<div class="tooltip-container" tabindex="0">
-								  ?
-								  <div class="tooltip-text right">
-										Set your daily and weekly<br>
-										time targets for training.<br>
-										Progress bars will show on<br>
-										the sides of the screen.<br>
-								  </div>
-								</div>
-						  </div>
-						  <div class="multi-input">
-								<span class="single-input">
-								  Daily Target
-								  <span class="inline-premise-spinner">
-										<input id="p-63-optional" type="number" placeholder="" min="1" max="360" value="" style="width: 5ch">min
-									</span>
-								</span>
-								<span class="single-input">
-								  Weekly Target
-								  <span class="inline-premise-spinner">
-										<input id="p-64-optional" type="number" placeholder="" min="1" max="2500" value="" style="width: 6ch">min
-									</span>
-								</span>
-						  </div>
-						</div>
+<section class="set">
+<h3>Relation types</h3>
+<p class="lead">Turn on several. Premises and seconds show each type’s current level.</p>
+<h4>Space and order</h4><div class="types"><div class="types__row types__head"><span></span><span>Premises</span><span>Seconds</span><span>Share</span></div><div class="types__row">
+	<label class="opt"><input id="p-6" type="checkbox"><span class="opt__text">Space 2D<span class="note">A is North-East of B</span></span></label>
+	<input id="p-6-premises" type="number" min="1" max="100" aria-label="Space 2D: premises">
+	<input id="p-6-time" type="number" min="1" max="600" aria-label="Space 2D: seconds">
+	<input id="p-59" type="number" min="1" max="9999" aria-label="Space 2D: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-12" type="checkbox"><span class="opt__text">Space 3D<span class="note">A is Above and West of B</span></span></label>
+	<input id="p-12-premises" type="number" min="1" max="100" aria-label="Space 3D: premises">
+	<input id="p-12-time" type="number" min="1" max="600" aria-label="Space 3D: seconds">
+	<input id="p-60" type="number" min="1" max="9999" aria-label="Space 3D: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-124" type="checkbox"><span class="opt__text">Perspective<span class="note">B is ahead and to the left of A, as A faces</span></span></label>
+	<input id="p-124-premises" type="number" min="1" max="100" aria-label="Perspective: premises">
+	<input id="p-124-time" type="number" min="1" max="600" aria-label="Perspective: seconds">
+	<input id="p-125" type="number" min="1" max="9999" aria-label="Perspective: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-122" type="checkbox"><span class="opt__text">Intervals<span class="note">A overlaps the start of B</span></span></label>
+	<input id="p-122-premises" type="number" min="1" max="100" aria-label="Intervals: premises">
+	<input id="p-122-time" type="number" min="1" max="600" aria-label="Intervals: seconds">
+	<input id="p-123" type="number" min="1" max="9999" aria-label="Intervals: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-105" type="checkbox"><span class="opt__text">Ring<span class="note">Clockwise from A, B comes before C</span></span></label>
+	<input id="p-105-premises" type="number" min="1" max="100" aria-label="Ring: premises">
+	<input id="p-105-time" type="number" min="1" max="600" aria-label="Ring: seconds">
+	<input id="p-106" type="number" min="1" max="9999" aria-label="Ring: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-102" type="checkbox"><span class="opt__text">Mapping<span class="note">A has the same place as X in a turned copy</span></span></label>
+	<input id="p-102-premises" type="number" min="1" max="100" aria-label="Mapping: premises">
+	<input id="p-102-time" type="number" min="1" max="600" aria-label="Mapping: seconds">
+	<input id="p-103" type="number" min="1" max="9999" aria-label="Mapping: share">
+</div></div>
+<h4>Quantity</h4><div class="types"><div class="types__row types__head"><span></span><span>Premises</span><span>Seconds</span><span>Share</span></div><div class="types__row">
+	<label class="opt"><input id="p-120" type="checkbox"><span class="opt__text">Difference<span class="note">A is 3 more than B</span></span></label>
+	<input id="p-120-premises" type="number" min="1" max="100" aria-label="Difference: premises">
+	<input id="p-120-time" type="number" min="1" max="600" aria-label="Difference: seconds">
+	<input id="p-121" type="number" min="1" max="9999" aria-label="Difference: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-76" type="checkbox"><span class="opt__text">Balance<span class="note">1 A balances 3 B</span></span></label>
+	<input id="p-76-premises" type="number" min="1" max="100" aria-label="Balance: premises">
+	<input id="p-76-time" type="number" min="1" max="600" aria-label="Balance: seconds">
+	<input id="p-77" type="number" min="1" max="9999" aria-label="Balance: share">
+</div></div>
+<h4>Logic and structure</h4><div class="types"><div class="types__row types__head"><span></span><span>Premises</span><span>Seconds</span><span>Share</span></div><div class="types__row">
+	<label class="opt"><input id="p-1" type="checkbox"><span class="opt__text">Distinction<span class="note">A is same as B, or opposite</span></span></label>
+	<input id="p-1-premises" type="number" min="1" max="100" aria-label="Distinction: premises">
+	<input id="p-1-time" type="number" min="1" max="600" aria-label="Distinction: seconds">
+	<input id="p-53" type="number" min="1" max="9999" aria-label="Distinction: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-126" type="checkbox"><span class="opt__text">Grouping<span class="note">Three groups: A is in a different group from B</span></span></label>
+	<input id="p-126-premises" type="number" min="1" max="100" aria-label="Grouping: premises">
+	<input id="p-126-time" type="number" min="1" max="600" aria-label="Grouping: seconds">
+	<input id="p-127" type="number" min="1" max="9999" aria-label="Grouping: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-107" type="checkbox"><span class="opt__text">Hierarchy<span class="note">A is somewhere over B, or neither</span></span></label>
+	<input id="p-107-premises" type="number" min="1" max="100" aria-label="Hierarchy: premises">
+	<input id="p-107-time" type="number" min="1" max="600" aria-label="Hierarchy: seconds">
+	<input id="p-108" type="number" min="1" max="9999" aria-label="Hierarchy: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-72" type="checkbox"><span class="opt__text">Requirement<span class="note">A requires B</span></span></label>
+	<input id="p-72-premises" type="number" min="1" max="100" aria-label="Requirement: premises">
+	<input id="p-72-time" type="number" min="1" max="600" aria-label="Requirement: seconds">
+	<input id="p-73" type="number" min="1" max="9999" aria-label="Requirement: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-74" type="checkbox"><span class="opt__text">Contexts<span class="note">Under X: A is same as B</span></span></label>
+	<input id="p-74-premises" type="number" min="1" max="100" aria-label="Contexts: premises">
+	<input id="p-74-time" type="number" min="1" max="600" aria-label="Contexts: seconds">
+	<input id="p-75" type="number" min="1" max="9999" aria-label="Contexts: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-3" type="checkbox"><span class="opt__text">Syllogism<span class="note">All A is B, some B is not C</span></span></label>
+	<input id="p-3-premises" type="number" min="1" max="100" aria-label="Syllogism: premises">
+	<input id="p-3-time" type="number" min="1" max="600" aria-label="Syllogism: seconds">
+	<input id="p-58" type="number" min="1" max="9999" aria-label="Syllogism: share">
+</div></div>
+</section>
 
-						<div class="set-sec">Stimuli</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-20" type="checkbox" checked>
-									<label class="switch" for="p-20"></label>
-								</div>
-								<label for="p-20">Use Nonsense Words</label>
-							</div>
-						</div>		
-						<div class="mb-2" style="margin-left: 2rem;">
-							<div class="inline-input__outer">
-								Nonsense Word Length
-								<span class="inline-input__inner">
-									<input id="p-19" type="number" min="1" max="50" value="3" style="width: 5ch">
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-27" type="checkbox">
-									<label class="switch" for="p-27"></label>
-								</div>
-								<label for="p-27">Use Garbage Words</label>
-							</div>
-						</div>		
-						<div class="mb-2" style="margin-left: 2rem;">
-							<div class="inline-input__outer">
-								Garbage Word Length
-								<span class="inline-input__inner">
-									<input id="p-26" type="number" min="1" max="50" value="3" style="width: 5ch">
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-8" type="checkbox">
-									<label class="switch" for="p-8"></label>
-								</div>
-								<label for="p-8">Use Meaningful Words</label>
-							</div>							
-						</div>								
-						<div class="mb-2" style="margin-left: 2rem;">
-							<div class="ctrl__outer">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-22" type="checkbox" checked>
-										<label class="switch" for="p-22"></label>
-									</div>
-									<label for="p-22">Nouns</label>
-								</div>
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-23" type="checkbox">
-										<label class="switch" for="p-23"></label>
-									</div>
-									<label for="p-23">Adjectives</label>
-								</div>								
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-21" type="checkbox">
-									<label class="switch" for="p-21"></label>
-								</div>
-								<label for="p-21">Use Emoji 🎉</label>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-28" type="checkbox">
-									<label class="switch" for="p-28"></label>
-								</div>
-								<label for="p-28">Use Voronoi Emoji <svg class="junk" width="50" height="50"><use xlink:href="#junk-0"></use></svg></label>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-38" type="checkbox">
-									<label class="switch" for="p-38"></label>
-								</div>
-								<label for="p-38">Use Visual Noise</label>
-								<span class="inline-premise-spinner">
-									<input id="p-39" type="number" placeholder="" value="5" min="1" max="25" style="width: 5ch">split
-								</span>
-							</div>
-						</div>
-						<div class="set-sec">Premises</div>
-						<div class="mb-1">
-							<div class="inline-input__outer">
-								Scramble Factor
-								<span class="inline-premise-spinner">
-									<input id="p-31" type="number" placeholder="" min="0" max="100" value="" style="width: 6ch">%
-								</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text right">
-										How much to scramble premises.<br>
-										<br>
-										100% scrambles the most.<br>
-										Neighboring premises are rare.<br>
-										<br>
-										0% scrambles nothing (easy mode).<br>
-										<br>
-										Anything in between will try to<br>
-										keep a percentage of premises<br>
-										next to each other, unscrambled.<br>
-									</div>
-								</div>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-32" type="checkbox" checked>
-									<label class="switch" for="p-32"></label>
-								</div>
-								<label for="p-32">Enable Connection Branching</label>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text right">
-										Form of anti-strategy for space,<br>
-										distinction and 180° modes.<br>
-										Allows a word to appear in<br>
-										more than 2 premises, creating<br>
-										a branching structure such that<br>
-										<br>
-										A &lt;relation&gt; B<br>
-										A &lt;relation&gt; C<br>
-										A &lt;relation&gt; D<br>
-										<br>
-										is possible, where A appears in<br>
-										3 premises, rather than 2.<br>
-										<br>
-										Leave on if unsure (default).
-									</div>
-								</div>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-46" type="checkbox">
-									<label class="switch" for="p-46"></label>
-								</div>
-								<label for="p-46">Spoiler Conclusion</label>
-							</div>
-						</div>
-						<div class="set-sec">Relation types</div>
-						<div class="set-sub">Order and space</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-6" type="checkbox" checked>
-									<label class="switch" for="p-6"></label>
-								</div>
-								<label for="p-6">Enable Space 2D</label>
-							</div>
-							<ul class="explainer">
-								<li>A is at South-West of B</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-6-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-6-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-59" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-12" type="checkbox">
-									<label class="switch" for="p-12"></label>
-								</div>
-								<label for="p-12">Enable Space 3D</label>
-							</div>
-							<ul class="explainer">
-								<li>A is at Above and North-West of B</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-12-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-12-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-60" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-124" type="checkbox">
-									<label class="switch" for="p-124"></label>
-								</div>
-								<label for="p-124">Enable Perspective</label>
-							</div>
-							<ul class="explainer">
-								<li>B is ahead and to the left of A (as A faces)</li>
-								<li>A faces a quarter turn right of B</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-124-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-124-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-125" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-122" type="checkbox">
-									<label class="switch" for="p-122"></label>
-								</div>
-								<label for="p-122">Enable Intervals</label>
-							</div>
-							<ul class="explainer">
-								<li>A overlaps the start of B</li>
-								<li>A lies within B</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-122-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-122-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-123" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-105" type="checkbox">
-									<label class="switch" for="p-105"></label>
-								</div>
-								<label for="p-105">Enable Ring</label>
-							</div>
-							<ul class="explainer">
-								<li>Going clockwise from A, B comes before C</li>
-								<li>A circle has no first or last, so the smallest premise that says anything binds three</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-105-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-105-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-106" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-102" type="checkbox">
-									<label class="switch" for="p-102"></label>
-								</div>
-								<label for="p-102">Enable Mapping</label>
-								<span class="tooltip-container" tabindex="0">?
-									<div class="tooltip-text right">
-										Two sets with the same<br>
-										layout; the second may be<br>
-										turned or mirrored and is<br>
-										described through different<br>
-										pairs. Match by role in the<br>
-										whole layout, not by the<br>
-										compass words or the order<br>
-										of the premises. Time x2.<br>
-									</div>
-								</span>
-							</div>
-							<ul class="explainer">
-								<li>A has the same place as X</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-102-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-102-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-103" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="set-sub">Quantity</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-76" type="checkbox">
-									<label class="switch" for="p-76"></label>
-								</div>
-								<label for="p-76">Enable Balance</label>
-							</div>
-							<ul class="explainer">
-								<li>1 A balances 3 B (A weighs 3 times B)</li>
-								<li>Asks: do p A balance q D?</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-76-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-76-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-77" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-120" type="checkbox">
-									<label class="switch" for="p-120"></label>
-								</div>
-								<label for="p-120">Enable Difference</label>
-							</div>
-							<ul class="explainer">
-								<li>A is 3 more than B</li>
-								<li>A and B together are 4 more than C</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-120-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-120-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-121" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="set-sub">Logic and structure</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-1" type="checkbox" checked>
-									<label class="switch" for="p-1"></label>
-								</div>
-								<label for="p-1">Enable Distinction</label>
-							</div>
-							<ul class="explainer">
-								<li>A is the same as B</li>
-								<li>A is opposite to B</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-1-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-1-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-53" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-72" type="checkbox">
-									<label class="switch" for="p-72"></label>
-								</div>
-								<label for="p-72">Enable Requirement</label>
-							</div>
-							<ul class="explainer">
-								<li>A requires B (A can only work if B works)</li>
-								<li>B is required by A</li>
-								<li>Asks: if one fails or works, must the other?</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-72-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-72-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-73" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-74" type="checkbox">
-									<label class="switch" for="p-74"></label>
-								</div>
-								<label for="p-74">Enable Contexts</label>
-							</div>
-							<ul class="explainer">
-								<li>Under X: A is same as B</li>
-								<li>Under Y: A is opposite of B</li>
-								<li>Unmarked premises hold in both contexts</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-74-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-74-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-75" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-107" type="checkbox">
-									<label class="switch" for="p-107"></label>
-								</div>
-								<label for="p-107">Enable Hierarchy</label>
-							</div>
-							<ul class="explainer">
-								<li>A is the lowest one over both B and C</li>
-								<li>Two things need not be related at all &mdash; the third answer is "neither"</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-107-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-107-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-108" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="set-sec">Answer formats</div>
-						<div class="set-note">They use whichever of Space 2D, Space 3D, Distinction, Requirement, Contexts and Balance are on.</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-82" type="checkbox">
-									<label class="switch" for="p-82"></label>
-								</div>
-								<label for="p-82">Enable Name the relation</label>
-							</div>
-							<ul class="explainer">
-								<li>What is X to Y? Pick the relation, or "can't tell"</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-82-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-82-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-83" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-86" type="checkbox">
-									<label class="switch" for="p-86"></label>
-								</div>
-								<label for="p-86">Enable Missing link</label>
-							</div>
-							<ul class="explainer">
-								<li>A premise was removed. Type one that makes every listed fact true (free response)</li>
-								<li>Any premise that works is accepted</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-86-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-86-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-87" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-88" type="checkbox">
-									<label class="switch" for="p-88"></label>
-								</div>
-								<label for="p-88">Enable Repair</label>
-							</div>
-							<ul class="explainer">
-								<li>The premises contradict. Type a rewrite of one premise that makes them consistent (free response)</li>
-								<li>Any fix that works is accepted</li>
-							</ul>
-							<div class="multi-input">
-								<span class="single-input">
-									Premises
-									<span class="inline-premise-spinner"><input id="p-88-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-								</span>
-								<span class="single-input">
-									Time
-									<span class="inline-premise-spinner"><input id="p-88-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-								</span>
-								<span class="single-input">
-									Priority
-									<span class="inline-premise-spinner"><input id="p-89" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-								</span>
-							</div>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-90" type="checkbox">
-									<label class="switch" for="p-90"></label>
-								</div>
-								<label for="p-90">Only answer formats (no TRUE/FALSE items)</label>
-							</div>
-						</div>
-						<div class="set-sec">Appearance</div>
-						<div class="mb-2">
-							<div class="inline-input__outer">
-								Image
-								<span class="inline-input__inner">
-								  <input type="file" id="image-upload" onchange="handleImageChange(event)" accept="image/*">
-								</span>
-							</div>
-							<button onclick="clearBackgroundImage()" style="float:right;">Clear Image</button>
-						</div>
-						<div class="mb-1">
-							<div class="ctrl__inner">
-								<div class="inline-input__outer">
-									<span>Color</span>
-									<span class="inline-input__inner">
-									  <input type="text" id="color-input" placeholder="Enter color (e.g. #ff0000)" value="#161F30CC" oninput="handleColorChange(event)" style="width: 11ch"></input>
-									</span>
-								</div>
-								<div>
-									<input hidden id="p-dark-mode" type="checkbox" checked onchange="handleDarkModeChange(event)">
-									<label class="switch" for="p-dark-mode"></label>
-								</div>
-								<label for="p-dark-mode">Dark Mode</label>
-							</div>
-						</div>
-						<div class="mb-2 ux-customize">
-							<div class="ctrl__inner">
-								<span>SFX</span>
-								<select id="p-sfx" class='select-item' onchange="handleSfxChange(event)">
-							    <option value="none">None</option>
-							    <option value="sfx1">Game-like</option>
-							    <option value="sfx2">Zen</option>
-								</select>
-							</div>
-							<div class="ctrl__inner">
-								<div>
-									<input hidden id="p-fast-ui" type="checkbox" onchange="handleFastUiChange(event)">
-									<label class="switch" for="p-fast-ui"></label>
-								</div>
-								<label for="p-fast-ui">Fast UI</label>
-								<span class="tooltip-container" tabindex="0">?
-									<div class="tooltip-text right">
-										Removes feedback animation,<br>
-										and disables true/false<br>
-										button swapping.<br>
-									</div>
-								</span>
-							</div>
-						</div>
-						<div class="folder" onclick="toggleExperimentalFolder()">
-							<span id="experimental-folder-arrow" class="folder-arrow">▶</span><span>Experimental</span>
-						</div>
-						<div id="experimental-folder-content" class="folder-content">
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-66" type="checkbox">
-										<label class="switch" for="p-66"></label>
-									</div>
-									<label for="p-66">Wide Premises</label>
-								</div>
-							</div>
-						</div>
-						<div class="folder" onclick="toggleLegacyFolder()">
-							<span id="legacy-folder-arrow" class="folder-arrow">▶</span><span>Legacy Options</span>
-						</div>
-						<div id="legacy-folder-content" class="legacy-folder-content">
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-3" type="checkbox" checked>
-										<label class="switch" for="p-3"></label>
-									</div>
-									<span>Enable Syllogism</span>
-								</div>
-								<ul class="explainer">
-									<li>All A is B</li>
-									<li>Some A is B</li>
-								</ul>
-								<div class="multi-input">
-									<span class="single-input">
-										Premises
-										<span class="inline-premise-spinner"><input id="p-3-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-									</span>
-									<span class="single-input">
-										Time
-										<span class="inline-premise-spinner"><input id="p-3-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-									</span>
-									<span class="single-input">
-										Priority
-										<span class="inline-premise-spinner"><input id="p-58" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-									</span>
-								</div>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-4" type="checkbox">
-										<label class="switch" for="p-4"></label>
-									</div>
-									<span>Enable Analogy</span>
-								</div>
-								<ul class="explainer">
-									<li>A is to B as B is to C</li>
-								</ul>
-								<div class="mb-1" style="margin-left: 2rem;">
-									<div class="ctrl__inner">
-										<div>
-											<input hidden id="p-14" type="checkbox">
-											<label class="switch" for="p-14"></label>
-										</div>
-										<span>Only Analogy</span>
-									</div>
-								</div>
-								<div class="multi-input">
-									<span class="single-input">
-										Premise Offset
-										<span class="inline-premise-spinner"><input id="p-4-premises" type="number" placeholder="" min="-100" max="100" value="" style="width: 5ch">ps</span>
-									</span>
-									<span class="single-input">
-										Time Offset
-										<span class="inline-premise-spinner"><input id="p-4-time" type="number" placeholder="" min="-600" max="600" value="" style="width: 5ch">sec</span>
-									</span>
-									<div class="tooltip-container" tabindex="0">
-										?
-										<div class="tooltip-text right">
-											Shifts the underlying question's<br>
-											premise/timer count. Try -1
-										</div>
-									</div>
-								</div>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-11" type="checkbox">
-										<label class="switch" for="p-11"></label>
-									</div>
-									<span>Enable Negation</span>
-								</div>
-								<ul class="explainer">
-									<li>Invert the <span class="is-negated">Red</span> text</li>
-									<li><span class="is-negated">Is</span> = Is not</li>
-									<li><span class="is-negated">All</span> = No</li>
-								</ul>
-							</div>
-							<div class="mb-2" style="margin-left: 2rem;">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-18" type="checkbox">
-										<label class="switch" for="p-18"></label>
-									</div>
-									<span>Remove Negation Explainer</span>
-								</div>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-16" type="checkbox">
-										<label class="switch" for="p-16"></label>
-									</div>
-									<span>Enable Meta</span>
-								</div>
-								<ul class="explainer">
-									<li>A is (C to D) of B</li>
-								</ul>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner mb-05">
-									<div>
-										<input hidden id="p-43" type="checkbox">
-										<label class="switch" for="p-43"></label>
-									</div>
-									<span>Enable Anchor Space</span>
-									<span class="tooltip-container" tabindex="0">?
-										<div class="tooltip-text right">
-											Space 2D, but a diamond space<br>
-											starts out filled in with:<br>
-											<div class='anchor-explanation'>
-												<span id='svg-0'></span>
-												<span id='svg-2'></span><span id='svg-1'></span>
-												<span id='svg-3'></span>
-											</div>
-											This is called the anchor,<br>
-											and all relations are built<br>
-											off it.
-										</div>
-									</span>
-								</div>
-								<div class="multi-input">
-									<span class="single-input">
-										Premises
-										<span class="inline-premise-spinner"><input id="p-44-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 5ch">ps</span>
-									</span>
-									<span class="single-input">
-										Time
-										<span class="inline-premise-spinner"><input id="p-45-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-									</span>
-									<span class="single-input">
-										Priority
-										<span class="inline-premise-spinner"><input id="p-62" type="number" placeholder="" min="1" max="9999" value="100" style="width: 6ch">%</span>
-									</span>
-								</div>
-							</div>
-							<div class="mb-05">Transforms:</div>
-							<div class="mb-1">
-								<div class="multi-input">
-									<span class="single-input">
-										2D
-										<span class="inline-premise-spinner"><input id="p-29" type="number" placeholder="" min="0" max="10" value="" style="width: 5ch">lvl</span>
-									</span>
-									<span class="single-input">
-										3D
-										<span class="inline-premise-spinner"><input id="p-30" type="number" placeholder="" min="0" max="10" value="" style="width: 5ch">lvl</span>
-									</span>
-									<span class="single-input">
-										Space-Time
-										<span class="inline-premise-spinner"><input id="p-33" type="number" placeholder="" min="0" max="10" value="" style="width: 5ch">lvl</span>
-									</span>
-								</div>
-							</div>
-							<div class="ctrl__inner mb-05">
-								<div>
-									<input hidden id="p-35" type="checkbox" checked>
-									<label class="switch" for="p-35"></label>
-								</div>
-								<span>Mirror</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text shift-right">
-									Flips a word across another word,<br>
-									but only along one dimension (X/Y/Z).<br>
-									<br>
-									A is Y-mirrored across B<br>
-									<br>
-									Means to shift A up/down until<br>
-									it's fully mirrored across the<br>
-									X-axis of B.<br>
-									</div>
-								</div>
-								<div>
-									<input hidden id="p-36" type="checkbox" checked>
-									<label class="switch" for="p-36"></label>
-								</div>
-								<span>Scale</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text shift-left">
-										Shifts a word 2x away<br>
-										from another word, but only<br>
-										along one dimension (X/Y/Z).<br>
-										<br>
-										A is X-scaled 2x from B<br>
-										<br>
-										Means to shift A left/right<br>
-										until it doubles its<br>
-										X distance from B.<br>
-									</div>
-								</div>
-							</div>
-							<div class="ctrl__inner mb-05">
-								<div>
-									<input hidden id="p-34" type="checkbox" checked>
-									<label class="switch" for="p-34"></label>
-								</div>
-								<span>Set X/Y/Z</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text">
-										Moves a word so it lines up<br>
-										with the X/Y/Z of the another<br>
-										word.<br>
-									</div>
-								</div>
-								<div>
-									<input hidden id="p-37" type="checkbox">
-									<label class="switch" for="p-37"></label>
-								</div>
-								<span>Rotate</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text shift-left-left">
-										Rotates a word clockwise or<br>
-										counterclockwise around another<br>
-										word.<br>
-										<br>
-										In 3D mode, the word will<br>
-										need to rotate around the axis<br>
-										of the pivot word. For example,<br>
-										<br>
-										A is XY-rotated 90°↻ around B<br>
-										<br>
-										means that you find the Z-axis<br>
-										of B, and rotate A around that.<br>
-										(A will stay within the XY-plane)<br>
-									</div>
-								</div>
-							</div>
-							<div class="ctrl__inner mb-1">
-								<div>
-									<input hidden id="p-40" type="checkbox">
-									<label class="switch" for="p-40"></label>
-								</div>
-								<span>Interleave Mode</span>
-								<div class="tooltip-container" tabindex="0">
-									?
-									<div class="tooltip-text shift-left">
-									Transformations will be inserted<br>
-									in between premises, rather than<br>
-									only at the end. Requires 2+<br>
-									transforms to apply.<br>
-									</div>
-								</div>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-9" type="checkbox">
-										<label class="switch" for="p-9"></label>
-									</div>
-									<span>Enable Carousel Mode</span>
-								</div>
-								<p class="explainer">
-									See only one word at time.
-								</p>
-							</div>
-							<div class="mb-1">
-								<div class="ctrl__inner">
-									<div>
-										<input hidden id="p-7" type="checkbox">
-										<label class="switch" for="p-7"></label>
-									</div>
-									<span>Enable Binary</span>
-								</div>
-								<ul class="explainer">
-									<li>A is the same as B</li>
-									<li>OR</li>
-									<li>C is at North-West of D</li>
-								</ul>
-								<div class="mb-1" style="margin-left: 2rem;">
-									<div class="ctrl__inner">
-										<div>
-											<input hidden id="p-15" type="checkbox">
-											<label class="switch" for="p-15"></label>
-										</div>
-										<span>Only Binary</span>
-									</div>
-								</div>
-								<div class="multi-input">
-									<span class="single-input">
-										Premises
-										<span class="inline-premise-spinner"><input id="p-7-premises" type="number" placeholder="" min="1" max="100" value="" style="width: 4ch">ps</span>
-									</span>
-									<span class="single-input shrink">
-										Time
-										<span class="inline-premise-spinner"><input id="p-7-time" type="number" placeholder="" min="1" max="600" value="" style="width: 5ch">sec</span>
-									</span>
-									<span class="single-input grow">
-										<div>
-											<span>Operators</span>
-											<div class="tooltip-container" tabindex="0">
-												?
-												<div class="tooltip-text right">
-													Number of binary<br>
-													operators to<br>
-													use in the conclusion
-												</div>
-											</div>
-										</div>
-										<span class="inline-premise-spinner"><input id="p-17" type="number" min="1" value="1" max="10" style="width: 5ch">lvl</span>
-									</span>
-								</div>
-							</div>
-						</div>
-						<div class="mb-1">
-							<button id="reset-app" onclick="resetApp()">Reset App</button>
-							<ul class="explainer">
-								<li>Resets score, history and settings</li>
-							</ul>
-						</div>
-					</div>
-				</div>
-				<div class="offcanvas-side">
-					<label class="offcanvas-close" for="offcanvas-settings">✕</label>
-				</div>
-			</div>
-			<input id="offcanvas-history"
-				   type="checkbox"
-				   hidden>
-			<div id="sidebar-history" class="offcanvas offcanvas--right">
-				<div class="offcanvas-side">
-					<label class="offcanvas-close" for="offcanvas-history">✕</label>
-				</div>
-				<div class="offcanvas-body ffmono hql-frame">
-					<div>Total answer time: <span id="total-display"></span></div>
-					<div>Avg answer time: <span id="average-display"></span></div>
-					<div>Avg correct answer time: <span id="average-correct-display"></span></div>
-					<div>% of answers correct: <span id="percent-correct-display"></span></div>
-					<div id="history-list" class="hql"></div>
-					<button onclick="clearHistory()">Clear Session</button>
-				</div>
-			</div>
-			<input id="offcanvas-credits"
-				   type="checkbox"
-				   hidden>
-			<div id="sidebar-credits" class="offcanvas offcanvas--left">
-				<div class="offcanvas-side">
-					<label class="offcanvas-close" for="offcanvas-credits">✕</label>
-				</div>
-				<div class="offcanvas-body ffmono">
-					<div style="direction: ltr;">
-						<div class="mb-2">
-							<div class="explainer">
-								<h4>Keyboard Shortcuts:</h4>
-								<div class="shortcuts">
-								<p class="keyboard-shortcut"><span>Space</span><span>Toggle Timer</span></p>
-								<p class="keyboard-shortcut"><span>←, 1, j</span><span>Answer True</span></p>
-								<p class="keyboard-shortcut"><span>→, 2, k</span><span>Answer False</span></p>
-								<p class="keyboard-shortcut"><span>h</span><span>Open History</span></p>
-								<p class="keyboard-shortcut"><span>a</span><span>Prev (Carousel)</span></p>
-								<p class="keyboard-shortcut"><span>d</span><span>Next (Carousel)</span></p>
-								</div>
-							</div>
-						</div>
-						<hr class="divider"/>
-						<div class="inline-input__outer">
-							Reference
-						</div>
-						<ul class="explainer">
-							<li><a href="https://braintrain.dev/">braintrain.dev</a> - Online brain training community.</li>
-						</ul>
-						<ul class="explainer">
-							<li><a href="https://www.linkedin.com/in/f3d3r1c07r0774/">Fredo</a> - Original creator of Syllogimous. This app is a modified version of their work.</li>
-						</ul>
-					</div>
-				</div>
-			</div>
-			<label class="open metal-gear" for="offcanvas-settings"><span class="sidebar-button settings-label"></span></label>
-			<label class="open metal-gear" for="offcanvas-history"><span class="sidebar-button history-label"></span></label>
-			<label class="open metal-gear" for="offcanvas-credits"><span class="sidebar-button credits-label"></span></label>
-			<label id="graph-label" class="open metal-gear" for="offcanvas-graph"><span class="sidebar-button graph-label"></span></label>
+<details class="set"><summary>More question options</summary>
+<label class="opt"><input id="p-101" type="checkbox"><span class="opt__text">Explain after a miss<span class="note">Shows the steps and the arrangement</span></span></label>
+<label class="opt"><input id="p-46" type="checkbox"><span class="opt__text">Cover the question<span class="note">Build the arrangement first, then click or press Enter to see what is asked</span></span></label>
+<label class="opt"><input id="p-113" type="checkbox"><span class="opt__text">Interrogate<span class="note">Study, hide the premises, then answer several questions about them. Works on every type at arity 3 and up, and on Ring, Grouping, Hierarchy, Difference, Intervals and Perspective at any arity.</span></span></label>
+<div class="sub"><label class="field"><span class="field__text">How often</span><span class="field__in"><input id="p-114" type="number" min="0" max="100"><span class="unit">%</span></span></label><label class="field"><span class="field__text">Questions each</span><span class="field__in"><input id="p-115" type="number" min="2" max="6"></span></label></div>
+<label class="opt"><input id="p-9" type="checkbox"><span class="opt__text">One premise at a time</span></label>
+<label class="opt"><input id="p-11" type="checkbox"><span class="opt__text">Negation<span class="note">Red words mean the opposite</span></span></label>
+<div class="sub"><label class="opt"><input id="p-18" type="checkbox"><span class="opt__text">Hide the reminder about red words</span></label></div>
+<label class="field"><span class="field__text">Scramble premises</span><span class="field__in"><input id="p-31" type="number" min="0" max="100"><span class="unit">%</span></span></label>
+<label class="opt"><input id="p-32" type="checkbox"><span class="opt__text">Branching<span class="note">A term can appear in more than two premises</span></span></label>
+<label class="opt"><input id="p-66" type="checkbox"><span class="opt__text">Two links per premise</span></label>
+<label class="opt"><input id="p-16" type="checkbox"><span class="opt__text">Meta relations<span class="note">A is (C to D) of B</span></span></label>
+</details>
 
-			<div class="background-image"></div>
+<details class="set"><summary>Level rules</summary>
+<label class="field"><span class="field__text">Right in a row to go up</span><span class="field__in"><input id="p-49" type="number" min="5" max="50"></span></label>
+<label class="field"><span class="field__text">Time budget per premise</span><span class="field__in"><input id="p-42" type="number" min="1" max="60"><span class="unit">sec</span></span></label>
+<label class="field"><span class="field__text">Speed-up step</span><span class="field__in"><input id="p-68" type="number" min="1" max="50"><span class="unit">sec</span></span></label>
+<label class="field"><span class="field__text">Slow-down step</span><span class="field__in"><input id="p-69" type="number" min="1" max="50"><span class="unit">sec</span></span></label>
+</details>
 
-			<div class="overlay"></div>
+<details class="set"><summary>Terms</summary>
+<label class="opt"><input id="p-20" type="checkbox"><span class="opt__text">Nonsense words</span></label><div class="sub"><label class="field"><span class="field__text">Length</span><span class="field__in"><input id="p-19" type="number" min="1" max="50"><span class="unit">letters</span></span></label></div>
+<label class="opt"><input id="p-27" type="checkbox"><span class="opt__text">Consonants only</span></label><div class="sub"><label class="field"><span class="field__text">Length</span><span class="field__in"><input id="p-26" type="number" min="1" max="50"><span class="unit">letters</span></span></label></div>
+<label class="opt"><input id="p-8" type="checkbox"><span class="opt__text">Real words</span></label><div class="sub"><label class="opt"><input id="p-22" type="checkbox"><span class="opt__text">Nouns</span></label><label class="opt"><input id="p-23" type="checkbox"><span class="opt__text">Adjectives</span></label></div>
+<label class="opt"><input id="p-21" type="checkbox"><span class="opt__text">Emoji</span></label>
+<label class="opt"><input id="p-28" type="checkbox"><span class="opt__text">Coloured shapes</span></label>
+<label class="opt"><input id="p-38" type="checkbox"><span class="opt__text">Visual noise</span></label><div class="sub"><label class="field"><span class="field__text">Splits</span><span class="field__in"><input id="p-39" type="number" min="1" max="25"></span></label></div>
+</details>
 
-			<div id="game-area" class="game-area">
-				<div class="timer-wrap">
-					<div class="timer">
-						<div class="custom-time-info"></div>
-						<div class="timer__bar" style="width: 100%"></div>
-						<div class="inline-input__outer" style="position: absolute; top: 0; transform: translate(12px, 12px);">
-							Timer
-							<span class="inline-input__inner">
-								<input id="timer-input" type="number" min="1" value="30" style="width: 6ch">sec
-							</span>
-							<input id="timer-toggle" type="checkbox">
-						</div>
-					</div>
-				</div>
+<details class="set"><summary>Other answer formats</summary>
+<p class="lead">Built from Space 2D, Space 3D, Distinction, Requirement, Contexts and Balance, whichever are on.</p>
+<div class="types"><div class="types__row types__head"><span></span><span>Premises</span><span>Seconds</span><span>Share</span></div><div class="types__row">
+	<label class="opt"><input id="p-82" type="checkbox"><span class="opt__text">Name the relation<span class="note">Pick it, or “can’t tell”</span></span></label>
+	<input id="p-82-premises" type="number" min="1" max="100" aria-label="Name the relation: premises">
+	<input id="p-82-time" type="number" min="1" max="600" aria-label="Name the relation: seconds">
+	<input id="p-83" type="number" min="1" max="9999" aria-label="Name the relation: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-86" type="checkbox"><span class="opt__text">Missing link<span class="note">Build the premise that was removed</span></span></label>
+	<input id="p-86-premises" type="number" min="1" max="100" aria-label="Missing link: premises">
+	<input id="p-86-time" type="number" min="1" max="600" aria-label="Missing link: seconds">
+	<input id="p-87" type="number" min="1" max="9999" aria-label="Missing link: share">
+</div>
+<div class="types__row">
+	<label class="opt"><input id="p-88" type="checkbox"><span class="opt__text">Repair<span class="note">The premises contradict. Change one</span></span></label>
+	<input id="p-88-premises" type="number" min="1" max="100" aria-label="Repair: premises">
+	<input id="p-88-time" type="number" min="1" max="600" aria-label="Repair: seconds">
+	<input id="p-89" type="number" min="1" max="9999" aria-label="Repair: share">
+</div></div>
+<label class="opt"><input id="p-90" type="checkbox"><span class="opt__text">Only these formats</span></label>
+</details>
 
-				<span id="spoiler-area">
-				<div class="game-display">
-					<div class="carousel">
-						<div class="carousel_display">
-							<div class="carousel_display_label-wrapper">
-								<div class="bracket-lip-top-left"></div>
-								<div class="border-left"></div>
-								<div class="bracket-lip-bottom-left"></div>
-								<div class="bracket-lip-top-right"></div>
-								<div class="border-right"></div>
-								<div class="bracket-lip-bottom-right"></div>
-								<h2>
-									<span class="carousel_display_label_type"></span>
-									<span class="carousel_display_label_progress"></span>
-								</h2>
-								<div class="carousel_display_text"></div>
-							</div>
-						</div>
-						<div class="carousel_controls">
-							<button id="carousel-back" disabled>Back</button>
-							<button id="carousel-next">Next</button>
-						</div>
-					</div>
+<details class="set"><summary>Combined and older types</summary>
+<label class="opt"><input id="p-4" type="checkbox"><span class="opt__text">Analogy<span class="note">A is to B as C is to D</span></span></label>
+<div class="sub"><label class="opt"><input id="p-14" type="checkbox"><span class="opt__text">Only analogy</span></label><label class="field"><span class="field__text">Premise offset</span><span class="field__in"><input id="p-4-premises" type="number" min="-100" max="100"></span></label><label class="field"><span class="field__text">Time offset</span><span class="field__in"><input id="p-4-time" type="number" min="-600" max="600"><span class="unit">sec</span></span></label></div>
+<label class="opt"><input id="p-7" type="checkbox"><span class="opt__text">Binary<span class="note">Two statements joined by AND, OR and so on</span></span></label>
+<div class="sub"><label class="opt"><input id="p-15" type="checkbox"><span class="opt__text">Only binary</span></label><label class="field"><span class="field__text">Premises</span><span class="field__in"><input id="p-7-premises" type="number" min="1" max="100"></span></label><label class="field"><span class="field__text">Time</span><span class="field__in"><input id="p-7-time" type="number" min="1" max="600"><span class="unit">sec</span></span></label><label class="field"><span class="field__text">Operators</span><span class="field__in"><input id="p-17" type="number" min="1" max="10"></span></label></div>
+<div class="types"><div class="types__row types__head"><span></span><span>Premises</span><span>Seconds</span><span>Share</span></div><div class="types__row">
+	<label class="opt"><input id="p-43" type="checkbox"><span class="opt__text">Anchor space<span class="note">Space 2D built off four fixed marks</span></span></label>
+	<input id="p-44-premises" type="number" min="1" max="100" aria-label="Anchor space: premises">
+	<input id="p-45-time" type="number" min="1" max="600" aria-label="Anchor space: seconds">
+	<input id="p-62" type="number" min="1" max="9999" aria-label="Anchor space: share">
+</div></div>
+<div class="anchor-explanation"><span id="svg-0"></span><span id="svg-2"></span><span id="svg-1"></span><span id="svg-3"></span></div>
+<h4>Transformations</h4>
+<label class="field"><span class="field__text">Space 2D</span><span class="field__in"><input id="p-29" type="number" min="0" max="10"></span></label><label class="field"><span class="field__text">Space 3D</span><span class="field__in"><input id="p-30" type="number" min="0" max="10"></span></label><label class="field"><span class="field__text">Space-time</span><span class="field__in"><input id="p-33" type="number" min="0" max="10"></span></label>
+<label class="opt"><input id="p-35" type="checkbox"><span class="opt__text">Mirror</span></label><label class="opt"><input id="p-36" type="checkbox"><span class="opt__text">Scale</span></label><label class="opt"><input id="p-34" type="checkbox"><span class="opt__text">Set X / Y / Z</span></label><label class="opt"><input id="p-37" type="checkbox"><span class="opt__text">Rotate</span></label><label class="opt"><input id="p-40" type="checkbox"><span class="opt__text">Mix transformations in between the premises</span></label>
+</details>
 
-					<div class="display-outer">
-						<div class="display-inner">
-							<div class="bracket-lip-top-left"></div>
-							<div class="border-left"></div>
-							<div class="bracket-lip-bottom-left"></div>
-							<div class="bracket-lip-top-right"></div>
-							<div class="border-right"></div>
-							<div class="bracket-lip-bottom-right"></div>
-							<h2>
-								<span class="display_label_type"></span>
-								<span class="display_label_level"></span>
-							</h2>
-							<div class="display_text"></div>
-						</div>
-					</div>
-				</div>
+<section class="set">
+<h3>Appearance</h3>
+<label class="opt"><input id="p-dark-mode" type="checkbox" onchange="handleDarkModeChange(event)"><span class="opt__text">Dark</span></label>
+<label class="field"><span class="field__text">Sound</span><select id="p-sfx" onchange="handleSfxChange(event)"><option value="none">None</option><option value="sfx1">Game-like</option><option value="sfx2">Zen</option></select></label>
+</section>
 
-				<div class="confirmation-buttons">
-					<button id="true-button" class="confirmation-true" onclick="checkIfTrue()" tabindex="-1">TRUE</button>
-					<button id="false-button" class="confirmation-false" onclick="checkIfFalse()" tabindex="-1">FALSE</button>
-				</div>
+<section class="set">
+<h3>Profiles and data</h3>
+<div class="profile-dropdown"><input type="text" class="profile-input" id="profile-input" aria-label="Profile name"><button type="button" class="btn" id="profile-arrow">Switch</button><div class="profile-list" id="profile-list"></div></div>
+<div class="btns"><button type="button" class="btn" id="profile-plus">Copy profile</button><button type="button" class="btn" id="profile-share">Copy link</button><span class="profile-copied" id="profile-copied">Link copied</span></div>
+<p class="lead">Everything is stored in this browser only. Export a copy now and then.</p>
+<div class="btns"><button type="button" class="btn" id="export-data">Export</button><button type="button" class="btn" id="import-data">Import</button><input id="import-file" type="file" accept="application/json,.json" hidden><span id="backup-note" class="note"></span></div>
+<div class="btns"><button type="button" class="btn btn--no" id="reset-app" onclick="resetApp()">Reset everything</button></div>
+</section>
 
-				<div class="level-wrapper">
-					<div class="level">
-						<div class="bracket-lip-top-left"></div>
-						<div class="border-left"></div>
-						<div class="bracket-lip-bottom-left"></div>
-						<div class="bracket-lip-top-right"></div>
-						<div class="border-right"></div>
-						<div class="bracket-lip-bottom-right"></div>
-						<h3 class="score"><span class="correctly-answered">0</span> / <span class="next-level">0</span></h3>
-					</div>
-				</div>
-				<div id="progress-tracker" class="progress-tracker"></div
-				</span>
-			</div>
+<section class="set about">
+<p>Keys: <kbd>Space</kbd> start or pause · <kbd>1</kbd> <kbd>2</kbd> or <kbd>←</kbd> <kbd>→</kbd> true, false · <kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> four choices · <kbd>H</kbd> progress · <kbd>S</kbd> settings</p>
+<p>A modified version of Syllogimous by <a href="https://www.linkedin.com/in/f3d3r1c07r0774/">Fredo</a>, soamsy and others. CC BY-NC 3.0.</p>
+</section>
+</div>
+</aside>
 
-			<div id="daily-progress-container" class="progress-container">
-				<div class="progress-bar-vertical">
-					<div class="progress-content">
-						<div class="progress-label">DAILY</div>
-						<div class="progress-value"></div>
-					</div>
-				</div>
-				<div class="progress-fill" style="height: 0%;"></div>
-			</div>
-			<div id="weekly-progress-container" class="progress-container">
-				<div class="progress-bar-vertical">
-					<div class="progress-content">
-						<div class="progress-label">WEEKLY</div>
-						<div class="progress-value"></div>
-					</div>
-				</div>
-				<div class="progress-fill" style="height: 0%;"></div>
-			</div>
-		</div>
+<aside id="panel-progress" class="panel" hidden>
+	<div class="panel__head"><h2>Progress</h2><button class="btn" type="button" data-close>Done</button></div>
+	<div class="panel__body">
+		<div class="stats" id="progress-stats"></div>
+		<div class="btns"><button id="graph-label" class="btn" type="button">Charts</button><button class="btn" type="button" onclick="clearHistory()">Clear the list below</button></div>
+		<h3>Recent questions</h3>
+		<p class="lead"><span id="percent-correct-display"></span><span id="average-correct-display"></span></p>
+		<div id="history-list" class="hql"></div>
+	</div>
+</aside>
 
-		<div id="graph-popup" class="graph-popup">
-			<div class="graph-controls">
-				<button id="graph-select-time" class="graph-select selected">Time Spent</button>
-				<button id="graph-select-score" class="graph-select">Avg Correct Times</button>
-				<button id="graph-select-time-per-premise" class="graph-select">Premise Speed</button>
-				<button id="graph-select-count" class="graph-select">Total Answered</button>
-			</div>
-			<div id="graph-popup-time" class="graph-popup-content visible"><canvas id="graph-canvas-time"></canvas></div>
-			<div id="graph-popup-count" class="graph-popup-content"><canvas id="graph-canvas-count"></canvas></div>
-			<div id="graph-popup-time-per-premise" class="graph-popup-content"><canvas id="graph-canvas-time-per-premise"></canvas></div>
-			<div id="graph-popup-score" class="graph-popup-content"><canvas id="graph-canvas-score"></canvas></div>
-			<div class="graph-end-controls">
-				<div>* Only timed questions are displayed</div>
-				<button id="graph-close-popup" class="graph-close-popup">Close</button>
-			</div>
-		</div>
+<div id="graph-popup" class="graph-popup">
+	<div class="graph-controls">
+		<button id="graph-select-time" class="graph-select selected" type="button">Time spent</button>
+		<button id="graph-select-score" class="graph-select" type="button">Time when right</button>
+		<button id="graph-select-time-per-premise" class="graph-select" type="button">Premises per second</button>
+		<button id="graph-select-count" class="graph-select" type="button">Questions answered</button>
+	</div>
+	<div id="graph-popup-time" class="graph-popup-content visible"><canvas id="graph-canvas-time"></canvas></div>
+	<div id="graph-popup-count" class="graph-popup-content"><canvas id="graph-canvas-count"></canvas></div>
+	<div id="graph-popup-time-per-premise" class="graph-popup-content"><canvas id="graph-canvas-time-per-premise"></canvas></div>
+	<div id="graph-popup-score" class="graph-popup-content"><canvas id="graph-canvas-score"></canvas></div>
+	<div class="graph-end-controls"><span class="note" id="graph-note"></span><button id="graph-close-popup" class="btn" type="button">Close</button></div>
+</div>
 
-		<div id="error-popup" class="error-popup">
-			<div class="error-popup-content">
-				<p id="error-message"></p>
-				<button id="error-close-popup" class="error-close-popup">Close</button>
-				<textarea id="error-stack" readonly></textarea>
-			</div>
-		</div>
+<div id="error-popup" class="error-popup">
+	<div class="error-popup-content">
+		<p id="error-message"></p>
+		<textarea id="error-stack" readonly></textarea>
+		<button id="error-close-popup" class="btn" type="button">Close</button>
+	</div>
+</div>
 
 		<span id="svg-holder">
 <svg style="display: none;">
@@ -2462,7 +1300,6 @@
 		<script src="js/lib/chart.min.js"></script>
 		<script src="js/lib/chartjs-adapter-date-fns.min.js"></script>
 		<script src="js/lib/date-fns.min.js"></script>
-		<script src="js/codec.js"></script>
 		<script src="js/constants.js"></script>
 		<script src="js/generators/utils.js"></script>
 		<script src="js/generators/anchors.js"></script>
@@ -2502,13 +1339,13 @@
 		<script src="js/backwards-compatibility.js"></script>
 		<script src="js/db.js"></script>
 		<script src="js/rename-db.js"></script>
-		<script src="js/progress-dropdown.js"></script>
 		<script src="js/profile.js"></script>
 		<script src="js/graph.js"></script>
 		<script src="js/progress.js"></script>
 		<script src="js/error-handling.js"></script>
-		<script src="js/sidebar-events.js"></script>
 		<script src="js/format-ui.js"></script>
 		<script src="js/index.js"></script>
-	</body>
+		<script src="js/panels.js"></script>
+		<script src="js/backup.js"></script>
+</body>
 </html>

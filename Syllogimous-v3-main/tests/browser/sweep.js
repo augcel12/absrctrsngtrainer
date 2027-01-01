@@ -1,12 +1,13 @@
 // How often does each family hand back no item, by arity and premise count? (no item = the app stalls)
 const { chromium } = require('playwright');
-const OFF = { enableDistinction: false, enableSyllogism: false, enableAnalogy: false, enableDirection: false, enableDirection3D: false, enableAnchorSpace: false, enableBinary: false, onlyAnalogy: false, onlyBinary: false, enableMapping: false, enableRequirement: false, enableContexts: false, enableBalance: false, enableRing: false, enableHierarchy: false, enableDifference: false, enableIntervals: false, enablePerspective: false, enableFmtName: false, enableFmtMissing: false, enableFmtRepair: false, onlyFormats: false, enableInterrogate: false };
+const OFF = { answerStyle: 'tf', enableGrouping: false, enableDistinction: false, enableSyllogism: false, enableAnalogy: false, enableDirection: false, enableDirection3D: false, enableAnchorSpace: false, enableBinary: false, onlyAnalogy: false, onlyBinary: false, enableMapping: false, enableRequirement: false, enableContexts: false, enableBalance: false, enableRing: false, enableHierarchy: false, enableDifference: false, enableIntervals: false, enablePerspective: false, enableFmtName: false, enableFmtMissing: false, enableFmtRepair: false, onlyFormats: false, enableInterrogate: false };
 const FAM = {
   distinction: { enableDistinction: true },
   syllogism: { enableSyllogism: true }, space2d: { enableDirection: true }, space3d: { enableDirection3D: true },
   anchor: { enableAnchorSpace: true }, mapping: { enableMapping: true }, requirement: { enableRequirement: true },
   contexts: { enableContexts: true }, balance: { enableBalance: true }, ring: { enableRing: true }, hierarchy: { enableHierarchy: true },
-  difference: { enableDifference: true }, intervals: { enableIntervals: true }, perspective: { enablePerspective: true },
+  difference: { enableDifference: true }, intervals: { enableIntervals: true }, grouping: { enableGrouping: true },
+  'choice-space2d': { enableDirection: true, answerStyle: 'choice' }, 'choice-ring': { enableRing: true, answerStyle: 'choice' }, 'choice-hierarchy': { enableHierarchy: true, answerStyle: 'choice' }, 'choice-mapping': { enableMapping: true, answerStyle: 'choice' }, perspective: { enablePerspective: true },
   analogy: { enableDistinction: true, enableDirection: true, enableAnalogy: true, onlyAnalogy: true },
   binary: { enableDistinction: true, enableDirection: true, enableBinary: true, onlyBinary: true },
   'fmt-name': { enableDistinction: true, enableDirection: true, enableRequirement: true, enableBalance: true, enableContexts: true, enableFmtName: true, onlyFormats: true },

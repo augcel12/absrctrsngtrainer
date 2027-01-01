@@ -148,6 +148,18 @@ const { chromium } = require('playwright');
       }
       return null;
     }
+    // ---- grouping: v[i] = the group term i is in, 0 to 2
+    function readGroups(s) {
+      let m;
+      if ((m = /^(T\d+) (~\[[^\]]+\]|is in the same group as|is in a different group from) (T\d+)$/.exec(s))) { const red = m[2].startsWith('~['), same = /same/.test(m[2]) !== red, a = T(m[1]), b = T(m[3]); return v => (v[a] === v[b]) === same; }
+      if ((m = /^(.+) are in three different groups$/.exec(s))) { const L = list(m[1]); return v => new Set(L.map(x => v[x])).size === 3; }
+      if ((m = /^Exactly two of (.+) share a group$/.exec(s))) { const L = list(m[1]); return v => new Set(L.map(x => v[x])).size === 2; }
+      if ((m = /^(T\d+) shares a group with (T\d+) or (T\d+)$/.exec(s))) { const a = T(m[1]), b = T(m[2]), c = T(m[3]); return v => v[b] === v[a] || v[c] === v[a]; }
+      if ((m = /^(T\d+) shares a group with (T\d+) exactly when (T\d+) (~\[[^\]]+\]|shares one with|does not share one with) (T\d+)$/.exec(s))) {
+        const red = m[4].startsWith('~['), yes = !/not/.test(m[4]) !== red, [a, b, c, d] = [m[1], m[2], m[3], m[5]].map(T); return v => (v[a] === v[b]) === ((v[c] === v[d]) === yes); }
+      if ((m = /^Exactly (one|\d+) of (.+) shares? (T\d+)'s group$/.exec(s))) { const n = m[1] === 'one' ? 1 : +m[1], L = list(m[2]), a = T(m[3]); return v => L.filter(x => v[x] === v[a]).length === n; }
+      return null;
+    }
     const rndForest = n => { const v = new Int8Array(n); for (let i = 0; i < n; i++) v[i] = (i === 0 || Math.random() < 0.25) ? -1 : Math.floor(Math.random() * i); const p = rndPerm(n), w = new Int8Array(n); for (let i = 0; i < n; i++) w[p[i]] = v[i] === -1 ? -1 : p[v[i]]; return w; };
     const W = Array.from({ length: 12 }, (_, i) => 'T' + i);
     const rndPerm = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return Int8Array.from(a); };
@@ -155,7 +167,7 @@ const { chromium } = require('playwright');
       ...[LEFT_RIGHT, TOP_UNDER, MORE_LESS, BEFORE_AFTER, CONTAINS_WITHIN].map(g => ['order:' + g.getName(), arOrderFamily(g), 'order']),
       ['space2d', arSpaceFamily(new Direction2D()), 'space'], ['space3d', arSpaceFamily(new Direction3D()), 'space'],
       ['distinction', arBitsFamily(), 'bits'], ['influence', arBitsFamily(AR_LEX_INFLUENCE), 'bits'], ['ring', arRingFamily(), 'ring'],
-      ['hierarchy', arHierarchyFamily(), 'tree'],
+      ['hierarchy', arHierarchyFamily(), 'tree'], ['grouping', arGroupingFamily(), 'groups'],
     ];
     for (const neg of [false, true]) {
       savedata.enableNegation = neg;
@@ -163,11 +175,11 @@ const { chromium } = require('playwright');
         const P = 5, N = fam.terms(P, k), h = fam.hidden(N), eng = fam.engine(N);
         const facts = [];
         for (let t = 0; t < 12; t++) { const f = fam.fact(h, N, k, new Set(), []); if (f) facts.push(f); }
-        const cands = fam.conclusions(h, N, k, {}, { facts, M: eng.mask(facts), eng }).filter(c => c.arity >= 3 || kind === 'ring' || kind === 'tree').slice(0, 25);
+        const cands = fam.conclusions(h, N, k, {}, { facts, M: eng.mask(facts), eng }).filter(c => c.arity >= 3 || kind === 'ring' || kind === 'tree' || kind === 'groups').slice(0, 25);
         for (const f of [...facts, ...cands]) {
           for (const plain of [false, true]) {
             const s = txt(f.html(W, plain));
-            const rd = kind === 'order' ? readOrder(s) : kind === 'space' ? readSpace(s) : kind === 'bits' ? readBits(s) : kind === 'tree' ? readTree(s) : readRing(s, N);
+            const rd = kind === 'order' ? readOrder(s) : kind === 'space' ? readSpace(s) : kind === 'bits' ? readBits(s) : kind === 'tree' ? readTree(s) : kind === 'groups' ? readGroups(s) : readRing(s, N);
             const key = name + ' ' + s.replace(/T\d+/g, 'T').replace(/\d+/g, '#');
             out.kinds[name + ':' + f.arity] = (out.kinds[name + ':' + f.arity] || 0) + 1;
             if (!rd) { out.unread++; if (out.samples.length < 25) out.samples.push('UNREAD ' + key); continue; }
@@ -180,7 +192,7 @@ const { chromium } = require('playwright');
                 truth = [...Array(D).keys()].every(a => !!f.truth(axes[a], a));
                 mine = !!rd(pts, D);
               } else {
-                m = kind === 'bits' ? Int8Array.from([...Array(N)].map(() => Math.random() < 0.5 ? 1 : 0)) : kind === 'tree' ? rndForest(N) : rndPerm(N);
+                m = kind === 'bits' ? Int8Array.from([...Array(N)].map(() => Math.random() < 0.5 ? 1 : 0)) : kind === 'tree' ? rndForest(N) : kind === 'groups' ? Int8Array.from([...Array(N)].map(() => Math.floor(Math.random() * 3))) : rndPerm(N);
                 truth = !!f.truth(m, 0); mine = !!rd(m);
               }
               out.checked++;

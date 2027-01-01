@@ -37,7 +37,7 @@ class ProfileStore {
             if (oldMigratedSettings) {
                 this.overrideExistingKeys(starterSettings, oldMigratedSettings);
                 // Backwards compatibility: don't blow away everyone's history
-                for (const movedKey of ["score", "questions", "backgroundImage", "gameAreaColor"]) {
+                for (const movedKey of ["score", "questions"]) {
                     if (oldMigratedSettings.hasOwnProperty(movedKey)) {
                         appState[movedKey] = oldMigratedSettings[movedKey];
                     }
@@ -139,7 +139,7 @@ class ProfileStore {
             if (this.profiles.length > 1) {
                 const deleteButton = document.createElement('div');
                 deleteButton.className = 'profile-delete';
-                deleteButton.textContent = 'X';
+                deleteButton.textContent = 'Delete';
                 deleteButton.addEventListener('click', (event) => {
                     event.stopPropagation();
                     const confirmed = confirm(`Delete ${profile.name}?`);

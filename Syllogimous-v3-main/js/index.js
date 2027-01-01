@@ -5,35 +5,32 @@ if ('serviceWorker' in navigator)
             if (registrations.length) for (let r of registrations) r.unregister();
         });
 
-const feedbackWrong = document.querySelector(".feedback--wrong");
-const feedbackMissed = document.querySelector(".feedback--missed");
-const feedbackRight = document.querySelector(".feedback--right");
 const trueButton = document.getElementById("true-button");
 const falseButton = document.getElementById("false-button");
-
-const correctlyAnsweredEl = document.querySelector(".correctly-answered");
-const nextLevelEl = document.querySelector(".next-level");
-
-const backgroundDiv = document.querySelector('.background-image');
-let imageChanged = true;
-
 const timerInput = document.querySelector("#timer-input");
 const timerToggle = document.querySelector("#timer-toggle");
 const timerBar = document.querySelector(".timer__bar");
-const customTimeInfo = document.querySelector(".custom-time-info");
-let timerToggled = false;
+const clockEl = document.getElementById("clock");
+const pauseButton = document.getElementById("pause-button");
+const startScreen = document.getElementById("start-screen");
+const pauseScreen = document.getElementById("pause-screen");
+const revealButton = document.getElementById("reveal-button");
+const verdictEl = document.getElementById("verdict");
+const questionNumberEl = document.getElementById("q-number");
+
+let timerToggled = true;
 let timerTime = 30;
 let timerCount = 30;
 let timerInstance;
 let timerRunning = false;
 let processingAnswer = false;
+// nothing runs until Start is pressed, so opening the page never costs an item (or a run)
+let started = false;
+let paused = false;
+let pausedAt = 0;
+let questionNumber = 1;
 
 const historyList = document.getElementById("history-list");
-const historyButton = document.querySelector(`label.open[for="offcanvas-history"]`);
-const historyCheckbox = document.getElementById("offcanvas-history");
-const settingsButton = document.querySelector(`label.open[for="offcanvas-settings"]`);
-const totalDisplay = document.getElementById("total-display");
-const averageDisplay = document.getElementById("average-display");
 const averageCorrectDisplay = document.getElementById("average-correct-display");
 const percentCorrectDisplay = document.getElementById("percent-correct-display");
 
@@ -48,16 +45,14 @@ const carouselBackButton = carousel.querySelector("#carousel-back");
 const carouselNextButton = carousel.querySelector("#carousel-next");
 
 const display = document.querySelector(".display-outer");
-const displayLabelType = display.querySelector(".display_label_type");
-const displayLabelLevel = display.querySelector(".display_label_level");;
-const displayText = display.querySelector(".display_text");;
+const displayLabelType = document.querySelector(".display_label_type");
+const displayLabelLevel = document.querySelector(".display_label_level");
+const displayText = display.querySelector(".display_text");
 
-const liveStyles = document.getElementById('live-styles');
 const gameArea = document.getElementById('game-area');
 const spoilerArea = document.getElementById('spoiler-area');
 
 const confirmationButtons = document.querySelector(".confirmation-buttons");
-let imagePromise = Promise.resolve();
 
 const keySettingMapInverse = Object.entries(keySettingMap)
     .reduce((a, b) => (a[b[1]] = b[0], a), {});
@@ -117,17 +112,38 @@ function registerEventHandlers() {
     }
 }
 
+// The last items are kept for the list in Progress; every timed answer is also in the database that the
+// charts read. Keeping them all here filled the browser's storage after a couple of thousand items, and
+// from then on nothing was saved, levels included.
+const KEPT_QUESTIONS = 200;
 function save() {
-    PROFILE_STORE.saveProfiles();
-    setLocalStorageObj(appStateKey, appState);
+    if (appState.questions.length > KEPT_QUESTIONS) appState.questions = appState.questions.slice(-KEPT_QUESTIONS);
+    for (let keep = appState.questions.length; ; keep = Math.floor(keep / 2)) {
+        try {
+            PROFILE_STORE.saveProfiles();
+            setLocalStorageObj(appStateKey, appState);
+            return;
+        } catch (e) {
+            if (!keep) { console.error('Could not save', e); return; }
+            appState.questions = keep > 1 ? appState.questions.slice(-Math.floor(keep / 2)) : [];
+        }
+    }
 }
 
 function appStateStartup() {
     const appStateObj = getLocalStorageObj(appStateKey);
     if (appStateObj) {
+        appState.layout = 0;
         Object.assign(appState, appStateObj);
-        setLocalStorageObj(appStateKey, appState);
     }
+    // the plain layout is light; whoever had the old dark one starts on it once and can switch back
+    if (appState.layout !== 2) {
+        appState.layout = 2;
+        appState.darkMode = false;
+    }
+    for (const gone of ['backgroundImage', 'gameAreaColor', 'gameAreaLightColor', 'isExperimentalOpen', 'isLegacyOpen', 'fastUi', 'staticButtons']) delete appState[gone];
+    if (appState.timerOn === undefined) appState.timerOn = true;
+    timerToggle.checked = timerToggled = appState.timerOn;
 }
 
 function load() {
@@ -136,7 +152,6 @@ function load() {
     syncArityLevels();
 
     renderHQL();
-    renderFolders();
     populateSettings();
 }
 
@@ -186,160 +201,49 @@ function carouselInit() {
 
 function displayInit() {
     const q = renderJunkEmojis(question);
-    displayLabelType.textContent = q.category.split(":")[0];
+    const P = q.plen || q.premises.filter(p => !/^<span class="negation-explainer">/.test(p)).length;
+    displayLabelType.textContent = (!/^Analogy/.test(q.category) && TYPE_NAMES[q.type]) || q.category.split(":")[0];
     // show the arity the item ACTUALLY has, not the one the dial asked for
-    const label = [(q.plen || q.premises.length) + "p"];
-    if (q.arity > 2) label.push(q.arity + "-ary");
-    displayLabelLevel.textContent = label.join(" · ");
-    const easy = savedata.scrambleFactor < 12 ? ' (easy)' : '';
+    const label = [`${P} premises`];
+    if (q.arity > 2) label.push(`arity ${q.arity}`);
+    displayLabelLevel.textContent = label.join(' · ');
+    questionNumberEl.textContent = questionNumber;
+    verdictEl.textContent = '';
+    gameArea.classList.remove('right', 'wrong', 'missed');
     displayText.innerHTML = [
-        `<div class="preamble">Premises${easy}</div>`,
         ...q.premises.map(p => `<div class="formatted-premise">${p}</div>`),
-        ...((q.operations && q.operations.length > 0) ? ['<div class="transform-header">Transformations</div>'] : []),
+        ...((q.operations && q.operations.length > 0) ? ['<div class="transform-header">Then</div>'] : []),
         ...(q.operations ? q.operations.map(o => `<div class="formatted-operation">${o}</div>`) : []),
-        `<div class="postamble">${q.format ? FMT_PROMPT_LABEL[q.format] : 'Conclusion'}</div>`,
-        '<div class="formatted-conclusion">'+q.conclusion+'</div>',
+        `<div class="postamble">${q.format ? FMT_PROMPT_LABEL[q.format] : 'True or false?'}</div>`,
+        q.format === 'choice' ? '' : '<div class="formatted-conclusion">'+q.conclusion+'</div>',
     ].join('');
-    const isAnalogy = question?.tags?.includes('analogy');
-    const isBinary = question.type === 'binary';
-
-    if (savedata.widePremises && question.type !== 'syllogism') {
-        displayText.classList.add('wide-premises');
-        gameArea.classList.add('wide-premises');
-    } else {
-        displayText.classList.remove('wide-premises');
-        gameArea.classList.remove('wide-premises');
-    }
-
-    if (isAnalogy || isBinary || question.format) {
-        displayText.classList.add('complicated-conclusion');
-    } else {
-        displayText.classList.remove('complicated-conclusion');
-    }
-
-    if (q.premises.length > 12) {
-        displayText.classList.add('big-question');
-    } else {
-        displayText.classList.remove('big-question');
-    }
-
+    displayText.classList.toggle('wide-premises', !!savedata.widePremises && question.type !== 'syllogism');
+    displayText.classList.toggle('big-question', P > 9);
+    gameArea.classList.toggle('is-tall', P > 6);
+    document.querySelectorAll('.answer').forEach(b => b.classList.remove('is-picked'));
     renderFormatPanel(question);
-
-    imagePromise = imagePromise.then(() => updateCustomStyles());
-
-    if (appState.darkMode) {
-        document.body.classList.remove('light-mode');
-    } else {
-        document.body.classList.add('light-mode');
-    }
-}
-
-function clearBackgroundImage() {
-    const fileInput = document.getElementById('image-upload');
-    fileInput.value = '';
-    delete appState.backgroundImage;
-    imageChanged = true;
-    save();
-    imagePromise = imagePromise.then(() => deleteImage(imageKey));
-    imagePromise = imagePromise.then(() => updateCustomStyles());
-}
-
-function handleImageChange(event) {
-    const file = event.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            const base64String = event.target.result;
-            appState.backgroundImage = imageKey;
-            imagePromise = imagePromise.then(() => storeImage(imageKey, base64String));
-            imageChanged = true;
-            refresh();
-        };
-        reader.readAsDataURL(file);
-    }
+    document.body.classList.toggle('dark', !!appState.darkMode);
+    document.querySelector('.page').scrollTop = 0;
 }
 
 function populateAppearanceSettings() {
-    document.getElementById('color-input').value = appState.darkMode ? appState.gameAreaColor : appState.gameAreaLightColor;
     document.getElementById('p-sfx').value = appState.sfx;
-    document.getElementById('p-fast-ui').checked = appState.fastUi;
     document.getElementById('p-dark-mode').checked = appState.darkMode;
-}
-
-
-
-function handleColorChange(event) {
-    const color = event.target.value;
-    if (appState.darkMode) {
-        appState.gameAreaColor = color;
-    } else {
-        appState.gameAreaLightColor = color;
-    }
-    refresh();
 }
 
 function handleSfxChange(event) {
     appState.sfx = event.target.value;
-    refresh();
-}
-
-function handleFastUiChange(event) {
-    appState.fastUi = event.target.checked;
-    removeFastFeedback();
-    refresh();
+    save();
 }
 
 function handleDarkModeChange(event) {
     appState.darkMode = event.target.checked;
-    refresh();
+    document.body.classList.toggle('dark', appState.darkMode);
+    save();
 }
 
-async function updateCustomStyles() {
-    let styles = '';
-    if (imageChanged) {
-        if (appState.backgroundImage) {
-            const base64String = await getImage(imageKey);
-            if (base64String) {
-                const [prefix, base64Data] = base64String.split(',');
-                const mimeType = prefix.match(/data:(.*?);base64/)[1];
-                const binary = atob(base64Data);
-                const len = binary.length;
-                const bytes = new Uint8Array(len);
-                for (let i = 0; i < len; i++) {
-                    bytes[i] = binary.charCodeAt(i);
-                }
-
-                const blob = new Blob([bytes], { type: mimeType });
-                const objectURL = URL.createObjectURL(blob);
-
-                backgroundDiv.style.backgroundImage = `url(${objectURL})`;
-            }
-        } else {
-            backgroundDiv.style.backgroundImage = ``;
-        }
-        imageChanged = false;
-    }
-    if (liveStyles.innerHTML !== styles) {
-        liveStyles.innerHTML = styles;
-    }
-
-    const gameAreaColor = appState.darkMode ? appState.gameAreaColor : appState.gameAreaLightColor;
-    const gameAreaImage = `${gameAreaColor}`
-    if (gameArea.style.background !== gameAreaImage) {
-        gameArea.style.background = '';
-        gameArea.style.background = gameAreaImage;
-    }
-}
-
-function enableConfirmationButtons() {
-    confirmationButtons.style.pointerEvents = "all";
-    confirmationButtons.style.opacity = 1;
-}
-
-function disableConfirmationButtons() {
-    confirmationButtons.style.pointerEvents = "none";
-    confirmationButtons.style.opacity = 0;
-}
+function enableConfirmationButtons() { confirmationButtons.hidden = false; }
+function disableConfirmationButtons() { confirmationButtons.hidden = true; }
 
 function renderCarousel() {
     if (!savedata.enableCarouselMode || (question && question.format)) {
@@ -368,13 +272,13 @@ function renderCarousel() {
         carouselNextButton.disabled = false;
         const operationIndex = carouselIndex - q.premises.length;
         disableConfirmationButtons();
-        carouselDisplayLabelType.textContent = "Transformation";
+        carouselDisplayLabelType.textContent = "Then";
         carouselDisplayLabelProgress.textContent = (operationIndex + 1) + "/" + q.operations.length;
         carouselDisplayText.innerHTML = q.operations[operationIndex];
     } else {
         carouselNextButton.disabled = true;
         enableConfirmationButtons();
-        carouselDisplayLabelType.textContent = "Conclusion";
+        carouselDisplayLabelType.textContent = "True or false?";
         carouselDisplayLabelProgress.textContent = "";
         carouselDisplayText.innerHTML = q.conclusion;
     }
@@ -390,45 +294,77 @@ function carouselNext() {
     renderCarousel();
 }
 
+// ---------------------------------------------------------------- the clock
+// One clock. It starts with the question, stops while anything covers the question (pause, a panel, the
+// page out of sight) and carries on where it was.
 function startCountDown() {
     timerRunning = true;
-    if (question) {
-        question.startedAt = new Date().getTime();
-    }
+    if (question) question.startedAt = Date.now();
     timerCount = findStartingTimerCount();
-    animateTimerBar();
+    timerBar.classList.add('is-reset');
+    renderTimerBar();
+    void timerBar.offsetWidth;
+    timerBar.classList.remove('is-reset');
+    clearTimeout(timerInstance);
+    if (started && !paused) timerInstance = setTimeout(tick, 1000);
 }
 
 function stopCountDown() {
     timerRunning = false;
-    timerCount = findStartingTimerCount();
-    timerBar.style.width = '100%';
     clearTimeout(timerInstance);
 }
 
-function renderTimerBar() {
-    const [mode, startingTimerCount] = findStartingTimerState();
-    if (mode === 'override') {
-        timerBar.classList.add('override');
-        customTimeInfo.classList.add('visible');
-        customTimeInfo.innerHTML =  '' + startingTimerCount + 's';
-    } else {
-        timerBar.classList.remove('override');
-        customTimeInfo.classList.remove('visible');
-        customTimeInfo.innerHTML = '';
-    }
-    timerBar.style.width = (timerCount / startingTimerCount * 100) + '%';
+function tick() {
+    timerCount--;
+    renderTimerBar();
+    if (timerCount > 0) timerInstance = setTimeout(tick, 1000);
+    else timeElapsed();
 }
 
-function animateTimerBar() {
-    renderTimerBar();
-    if (timerCount > 0) {
-        timerCount--;
-        timerInstance = setTimeout(animateTimerBar, 1000);
+const clockText = t => `${Math.floor(t / 60)}:${String(Math.max(0, Math.round(t % 60))).padStart(2, '0')}`;
+function renderTimerBar() {
+    document.body.classList.toggle('is-untimed', !timerToggled);
+    clockEl.textContent = timerToggled ? clockText(timerCount) : 'No timer';
+    timerBar.style.width = (timerToggled ? 100 * timerCount / findStartingTimerCount() : 0) + '%';
+}
+
+function pauseApp() {
+    if (!started || paused || missExplanationOpen) return;
+    paused = true;
+    pausedAt = Date.now();
+    clearTimeout(timerInstance);
+    renderStage();
+}
+
+function resumeApp() {
+    if (!paused) return;
+    paused = false;
+    // time spent paused is not time spent on the question
+    if (question) {
+        question.startedAt += Date.now() - pausedAt;
+        if (question.hiddenAt) question.hiddenAt += Date.now() - pausedAt;
     }
-    else {
-        timeElapsed();
-    }
+    renderStage();
+    if (timerRunning) timerInstance = setTimeout(tick, 1000);
+}
+
+function startApp() {
+    if (started) return;
+    started = true;
+    renderStage();
+    init();
+}
+
+// which of the three the page shows: start, paused, or the question
+function renderStage() {
+    startScreen.hidden = started;
+    pauseScreen.hidden = !started || !paused;
+    gameArea.hidden = !started || paused;
+    pauseButton.hidden = !started;
+    clockEl.hidden = !started;
+    pauseButton.textContent = paused ? 'Resume' : 'Pause';
+    displayLabelType.style.visibility = started ? '' : 'hidden';
+    document.body.classList.toggle('is-idle', !started);
 }
 
 function findStartingTimerCount() {
@@ -570,52 +506,71 @@ function generateQuestion() {
     return q;
 }
 
+// The next question is built while the current one is being read, so a slow one never shows as a wait.
+// It is thrown away if any setting or level has changed by the time it is needed.
+let readyNext = null, readyTimer = null;
+const settingsSignature = () => JSON.stringify(savedata);
+function prepareNext() {
+    clearTimeout(readyTimer);
+    if (savedata.enableAnalogy || savedata.enableBinary) return;      // these can raise an alert
+    readyTimer = setTimeout(() => {
+        try { readyNext = { sig: settingsSignature(), q: generateQuestion() }; } catch (e) { readyNext = null; }
+    }, 500);
+}
+function takeNext() {
+    const r = readyNext;
+    readyNext = null;
+    return r && r.q && r.sig === settingsSignature() ? r.q : generateQuestion();
+}
+
 function init() {
     stopCountDown();
-    question = generateQuestion();
+    question = takeNext();
     if (!question) {
-        // nothing in the current settings can make an item (e.g. only Contexts with Missing link):
-        // say so instead of leaving the last item up with its clock stopped
+        // nothing in the current settings can make an item: say so instead of leaving the last item up
         displayLabelType.textContent = '';
         displayLabelLevel.textContent = '';
-        displayText.innerHTML = '<div class="preamble">No item fits these settings</div>'
-            + '<div class="formatted-premise">Turn on another relation type or answer format in Settings.</div>';
+        displayText.innerHTML = '<div class="formatted-premise"><b>No question fits these settings.</b></div>'
+            + '<div class="formatted-premise">Turn on a relation type in Settings.</div>';
+        display.classList.add('visible');
+        carousel.classList.remove('visible');
+        confirmationButtons.hidden = true;
+        revealButton.hidden = true;
         renderFormatPanel(null);
         return;
     }
-    question.startedAt = new Date().getTime();
+    question.startedAt = Date.now();
+    if (paused) pausedAt = Date.now();
 
-    stopCountDown();
-    if (timerToggled) {
-        startCountDown();
-    } else {
-        renderTimerBar();
-    }
+    if (timerToggled) startCountDown();
+    else renderTimerBar();
+    if (!started) PROGRESS_STORE.renderStart();
 
-    carouselInit();
     displayInit();
-    PROGRESS_STORE.renderCurrentProgress(question);
+    carouselInit();
     renderConclusionSpoiler();
-}
-
-function renderConclusionSpoiler() {
-    // the cover goes back up for every question, so revealing is never carried over
-    spoilerArea.classList.remove('revealed');
-    if (savedata.spoilerConclusion) {
-        spoilerArea.classList.add('spoiler');
-    } else {
-        spoilerArea.classList.remove('spoiler');
+    if (started) {
+        PROGRESS_STORE.renderCurrentProgress(question);
+        prepareNext();
     }
 }
 
-// The cover is the conclusion's own ::after, so a click on the conclusion is a click on it.
-// One way: once revealed it stays revealed until the next question.
-spoilerArea.addEventListener('click', e => {
-    if (!savedata.spoilerConclusion) return;
-    if (spoilerArea.classList.contains('revealed')) return;
-    if (!e.target.closest('.formatted-conclusion')) return;
+// The question stays covered until asked for, when that setting is on, and the cover goes back for every
+// new question. (In Interrogate the questions come after the premises are gone, so there is nothing to cover.)
+function renderConclusionSpoiler() {
+    const covered = savedata.spoilerConclusion && !savedata.enableCarouselMode && question && question.format !== 'interrogate';
+    spoilerArea.classList.toggle('spoiler', !!covered);
+    spoilerArea.classList.remove('revealed');
+    revealButton.hidden = !covered;
+    if (covered) confirmationButtons.hidden = true;
+}
+function revealQuestion() {
+    if (revealButton.hidden) return;
     spoilerArea.classList.add('revealed');
-});
+    revealButton.hidden = true;
+    confirmationButtons.hidden = false;
+}
+revealButton.addEventListener('click', revealQuestion);
 
 const DEFAULT_SOUNDS = {
     success: { audio: new Audio('sounds/default/success.mp3'), time: 2000},
@@ -664,69 +619,16 @@ function playSound(property) {
     }
 }
 
-function removeFastFeedback() {
-    gameArea.classList.remove('right');
-    gameArea.classList.remove('wrong');
-    gameArea.classList.remove('missed');
-}
-
-let fastFeedbackTimer = null;
-function fastFeedback(cb, className) {
-    if (fastFeedbackTimer) {
-        clearTimeout(fastFeedbackTimer);
-        fastFeedbackTimer = null;
-    }
-    removeFastFeedback();
-    gameArea.classList.add(className);
+// a short word and a colour on the answer picked, then on
+function showVerdict(kind, next) {
+    playSound({ right: 'success', wrong: 'failure', missed: 'missed' }[kind]);
+    gameArea.classList.remove('right', 'wrong', 'missed');
+    gameArea.classList.add(kind);
+    verdictEl.textContent = { right: 'Correct', wrong: 'Incorrect', missed: 'Out of time' }[kind];
     setTimeout(() => {
-        cb();
         processingAnswer = false;
-        fastFeedbackTimer = setTimeout(() => {
-            removeFastFeedback();
-        }, 1000);
-    }, 350);
-}
-
-function wowFeedbackRight(cb) {
-    playSound('success');
-    if (appState.fastUi) {
-        fastFeedback(cb, 'right');
-    } else {
-        feedbackRight.classList.add("active");
-        setTimeout(() => {
-            feedbackRight.classList.remove("active");
-            cb();
-            processingAnswer = false;
-        }, 1000);
-    }
-}
-
-function wowFeedbackWrong(cb) {
-    playSound('failure');
-    if (appState.fastUi) {
-        fastFeedback(cb, 'wrong');
-    } else {
-        feedbackWrong.classList.add("active");
-        setTimeout(() => {
-            feedbackWrong.classList.remove("active");
-            cb();
-            processingAnswer = false;
-        }, 1000);
-    }
-}
-
-function wowFeedbackMissed(cb) {
-    playSound('missed');
-    if (appState.fastUi) {
-        fastFeedback(cb, 'missed');
-    } else {
-        feedbackMissed.classList.add("active");
-        setTimeout(() => {
-            feedbackMissed.classList.remove("active");
-            cb();
-            processingAnswer = false;
-        }, 1000);
-    }
+        next();
+    }, 400);
 }
 
 function wowFeedback() {
@@ -734,16 +636,10 @@ function wowFeedback() {
     // Interrogate is the exception among formats: what you missed is the arrangement itself, so the
     // drawn explanation is the whole value of getting it wrong.
     const explain = missed && savedata.explainOnMiss
-        && (!question.format || question.format === 'interrogate');
+        && (!question.format || question.format === 'interrogate' || question.format === 'choice');
     // renderJunkEmojis: the explanation must show the same shapes the item did, not the raw tags
     const next = explain ? () => { xpPrepare(question); showMissExplanation(renderJunkEmojis(question)); } : init;
-    if (!missed) {
-        wowFeedbackRight(init);
-    } else if (question.correctness === 'wrong') {
-        wowFeedbackWrong(next);
-    } else {
-        wowFeedbackMissed(next);
-    }
+    showVerdict(question.correctness, missed ? next : init);
 }
 
 // After a miss: the answer, the premises that settle it (stated plainly) and the hidden arrangement,
@@ -754,7 +650,7 @@ function showMissExplanation(q) {
     missExplanationOpen = true;
     const box = document.createElement('div');
     box.className = 'miss-explanation';
-    box.innerHTML = `<div class="miss-explanation__inner">${createMissExplanationHTML(q)}<button class="miss-explanation__continue">Continue</button></div>`;
+    box.innerHTML = `<div class="miss-explanation__inner"><div class="miss-explanation__scroll">${createMissExplanationHTML(q)}</div><button class="miss-explanation__continue btn btn--main">Continue</button></div>`;
     document.body.appendChild(box);
     box.querySelector('button').addEventListener('click', closeMissExplanation);
 }
@@ -766,6 +662,9 @@ function closeMissExplanation() {
 }
 
 function storeQuestionAndSave() {
+    clearTimeout(timerInstance);
+    questionNumber++;
+    appState.answered = (appState.answered || 0) + 1;
     appState.questions.push(question);
     if (timerToggle.checked) {
         PROGRESS_STORE.storeCompletedQuestion(question)
@@ -773,12 +672,13 @@ function storeQuestionAndSave() {
     save();
 }
 
+const canAnswer = () => started && !paused && !processingAnswer && !missExplanationOpen && !!question;
+
 function checkIfTrue() {
     trueButton.blur();
-    if (processingAnswer || question.format || missExplanationOpen) {
-        return;
-    }
+    if (!canAnswer() || question.format || confirmationButtons.hidden) return;
     processingAnswer = true;
+    trueButton.classList.add('is-picked');
     question.answerUser = true;
     if (question.isValid) {
         appState.score++;
@@ -795,10 +695,9 @@ function checkIfTrue() {
 
 function checkIfFalse() {
     falseButton.blur();
-    if (processingAnswer || question.format || missExplanationOpen) {
-        return;
-    }
+    if (!canAnswer() || question.format || confirmationButtons.hidden) return;
     processingAnswer = true;
+    falseButton.classList.add('is-picked');
     question.answerUser = false;
     if (!question.isValid) {
         appState.score++;
@@ -851,10 +750,9 @@ function timeElapsed() {
 }
 
 function resetApp() {
-    const confirmed = confirm("Are you sure?");
+    const confirmed = confirm("Reset levels, history and settings? This can't be undone.");
     if (confirmed) {
         localStorage.removeItem(oldSettingsKey);
-        localStorage.removeItem(imageKey);
         localStorage.removeItem(profilesKey);
         localStorage.removeItem(selectedProfileKey);
         localStorage.removeItem(appStateKey);
@@ -866,7 +764,7 @@ function resetApp() {
 }
 
 function clearHistory() {
-    const confirmed = confirm("Are you sure? (does not remove progress graph history)");
+    const confirmed = confirm("Clear the list of recent questions? Levels and charts stay.");
     if (confirmed) {
         appState.questions = [];
         appState.score = 0;
@@ -875,203 +773,88 @@ function clearHistory() {
     }
 }
 
-function deleteQuestion(i, isRight) {
-    appState.score += (isRight ? -1 : 1);
-    appState.questions.splice(i, 1);
-    save();
-    renderHQL();
-}
-
+const SHOWN_HISTORY = 50;
 function renderHQL(didAddSingleQuestion=false) {
     if (didAddSingleQuestion) {
-        const index = appState.questions.length - 1;
-        const recentQuestion = appState.questions[index];
-        const firstChild = historyList.firstElementChild;
-        historyList.insertBefore(createHQLI(recentQuestion, index), firstChild);
+        historyList.prepend(createHQLI(appState.questions[appState.questions.length - 1]));
+        while (historyList.children.length > SHOWN_HISTORY) historyList.lastElementChild.remove();
     } else {
-        historyList.innerHTML = "";
-
-        const len = appState.questions.length;
-        const reverseChronological = appState.questions.slice().reverse();
-
-        reverseChronological
-            .map((q, i) => {
-                const el = createHQLI(q, len - i - 1);
-                return el;
-            })
-            .forEach(el => historyList.appendChild(el));
+        historyList.replaceChildren(...appState.questions.slice(-SHOWN_HISTORY).reverse().map(createHQLI));
     }
-
     updateAverage(appState.questions);
-    correctlyAnsweredEl.innerText = appState.score;
-    nextLevelEl.innerText = appState.questions.length;
 }
 
-function updateAverage(reverseChronological) {
-    let questions = reverseChronological.filter(q => q.answeredAt && q.startedAt);
-    let times = questions.map(q => (q.answeredAt - q.startedAt) / 1000);
-    if (times.length == 0) {
-        return;
-    }
-    const totalTime = times.reduce((a,b) => a + b, 0);
-    const minutes = Math.floor(totalTime / 60);
-    const seconds = totalTime % 60;
-    totalDisplay.innerHTML = minutes.toFixed(0) + 'm ' + seconds.toFixed(0) + 's';
-    
-    const average =  totalTime / times.length;
-    averageDisplay.innerHTML = average.toFixed(1) + 's';
-
-    const correctQuestions = questions.filter(q => q.correctness == 'right');
-    const percentCorrect = 100 * correctQuestions.length / questions.length;
-    percentCorrectDisplay.innerHTML = percentCorrect.toFixed(1) + '%';
-    const correctTimes = correctQuestions.map(q => (q.answeredAt - q.startedAt) / 1000);
-    if (correctTimes.length == 0) {
-        averageCorrectDisplay.innerHTML = 'None yet';
-        return;
-    }
-    const totalTimeBeingCorrect = correctTimes.reduce((a,b) => a + b, 0);
-    const averageCorrect = totalTimeBeingCorrect / correctTimes.length;
-    averageCorrectDisplay.innerHTML = averageCorrect.toFixed(1) + 's';
+function updateAverage(list) {
+    const done = list.filter(q => q.answeredAt && q.startedAt), right = done.filter(q => q.correctness === 'right');
+    const secs = q => (q.answeredAt - q.startedAt) / 1000;
+    percentCorrectDisplay.textContent = done.length ? `${right.length} of the last ${done.length} right.` : 'Nothing here yet.';
+    averageCorrectDisplay.textContent = right.length ? ` ${(right.reduce((a, q) => a + secs(q), 0) / right.length).toFixed(1)} s on average when right.` : '';
 }
 
-function createHQLI(question, i) {
-    const q = renderJunkEmojis(question);
-    const parent = document.createElement("DIV");
-
-    const answerUser = q.answerUser;
-    const answerUserClassName = {
-        'missed': '',
-        'right': answerUser,
-        'wrong': answerUser,
-    }[q.correctness];
-    
-    const answer = q.isValid;
-    let classModifier = {
-        'missed': '',
-        'right': 'hqli--right',
-        'wrong': 'hqli--wrong'
-    }[q.correctness];
-    
-    let answerDisplay = ('' + answer).toUpperCase();
-    let answerUserDisplay = {
-        'missed': '(TIMED OUT)',
-        'right': ('' + answerUser).toUpperCase(),
-        'wrong': ('' + answerUser).toUpperCase()
-    }[q.correctness];
-
-    const htmlPremises = q.premises
-        .map(p => `<div class="hqli-premise">${p}</div>`)
-        .join("\n");
-
-    const htmlOperations = q.operations ? q.operations.map(o => `<div class="hqli-operation">${o}</div>`).join("\n") : '';
-
-    let responseTimeHtml = '';
-    if (q.startedAt && q.answeredAt)
-        responseTimeHtml =
-`
-        <div class="hqli-response-time">${Math.round((q.answeredAt - q.startedAt) / 1000)} sec</div>
-`;
-    
-    const html =
-`<div class="hqli ${classModifier}">
-    <div class="inner">
-        <div class="index"></div>
-        <div class="hqli-premises">
-            <div class="hqli-preamble">Premises</div>
-            ${htmlPremises}
-            ${htmlOperations ? '<div class="hqli-transform-header">Transformations</div>' : ''}
-            ${htmlOperations}
-        </div>
-        <div class="hqli-postamble">Conclusion</div>
-        <div class="hqli-conclusion">${q.conclusion}</div>
-        <div class="hqli-answer-user ${answerUserClassName}">${answerUserDisplay}</div>
-        <div class="hqli-answer ${answer}">${answerDisplay}</div>
-        ${responseTimeHtml}
-        <div class="hqli-footer">
-            <div>${q.category}</div>
-            ${createExplanationButton(q)}
-            <button class="delete">X</button>
-        </div>
-    </div>
-</div>`;
-    parent.innerHTML = html;
-    parent.querySelector(".index").textContent = i + 1;
-    parent.querySelector(".delete").addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteQuestion(i, q.correctness === 'right');
-    });
-    const explanationButton = parent.querySelector(".explanation-button");
-    if (explanationButton) {
-        explanationButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            showExplanationModal(question);
+// one line per item; opening it shows the item, what was answered and the explanation
+function createHQLI(question) {
+    const el = document.createElement('details');
+    const kind = question.correctness || 'missed';
+    el.className = `hqli hqli--${kind}`;
+    const secs = question.startedAt && question.answeredAt ? Math.round((question.answeredAt - question.startedAt) / 1000) + ' s' : '';
+    el.innerHTML = `<summary><span class="hqli__mark">${{ right: 'Correct', wrong: 'Incorrect', missed: 'Out of time' }[kind]}</span>`
+        + `<span>${String(question.category || '').replace('Space Two D', 'Space 2D').replace('Space Three D', 'Space 3D')}, ${question.plen || getLevelPremises(question)} premises</span><span class="hqli__time">${secs}</span></summary>`;
+    // filled in when it is opened: most never are
+    el.addEventListener('toggle', () => {
+        if (!el.open || el.querySelector('.hqli__body')) return;
+        const q = renderJunkEmojis(question);
+        const word = v => (v === true ? 'True' : v === false ? 'False' : v);
+        const asked = q.format === 'choice'
+            ? q.choices.map((c, i) => `<div>${i === q.answerIndex ? '<b>' : ''}${'ABCD'[i]}${i === q.answerIndex ? '</b>' : ''}. ${c}</div>`).join('')
+            : q.conclusion;
+        const answer = q.format === 'choice' ? 'ABCD'[q.answerIndex] : word(q.isValid);
+        const body = document.createElement('div');
+        body.className = 'hqli__body';
+        body.innerHTML = (q.premises || []).map(p => `<div class="hqli-premise">${p}</div>`).join('')
+            + (q.operations || []).map(o => `<div class="hqli-operation">${o}</div>`).join('')
+            + `<div class="hqli-conclusion">${asked}</div>`
+            + `<div class="hqli__said">Answer: ${answer}${kind === 'wrong' ? `. You said ${word(q.answerUser)}` : ''}</div>`
+            + `<div class="btns">${createExplanationButton(q)}<button class="btn delete" type="button">Remove</button></div>`;
+        el.append(body);
+        body.querySelector('.delete').addEventListener('click', () => {
+            const i = appState.questions.indexOf(question);
+            if (i >= 0) appState.questions.splice(i, 1);
+            save();
+            el.remove();
+            updateAverage(appState.questions);
         });
-    }
-    return parent.firstElementChild;
-}
-
-function toggleLegacyFolder() {
-    appState.isLegacyOpen = !appState.isLegacyOpen;
-    renderFolders();
-    save();
-}
-
-function toggleExperimentalFolder() {
-    appState.isExperimentalOpen = !appState.isExperimentalOpen;
-    renderFolders();
-    save();
-}
-
-function renderFolders() {
-    renderFolder('legacy-folder-arrow', 'legacy-folder-content', appState.isLegacyOpen);
-    renderFolder('experimental-folder-arrow', 'experimental-folder-content', appState.isExperimentalOpen);
-}
-
-function renderFolder(arrowId, contentId, isOpen) {
-    const folderArrow = document.getElementById(arrowId);
-    const folderContent = document.getElementById(contentId);
-    if (isOpen) {
-        folderContent.style.display = 'block';
-        folderArrow.classList.add('open');
-    } else {
-        folderContent.style.display = 'none';
-        folderArrow.classList.remove('open');
-    }
+        body.querySelector('.explanation-button')?.addEventListener('click', () => showExplanationModal(question));
+    });
+    return el;
 }
 
 // Events
 timerInput.addEventListener("input", evt => {
-    const el = evt.target;
-    timerTime = el.value;
-    timerCount = findStartingTimerCount();
-    el.style.width = (el.value.length + 4) + 'ch';
-    savedata.timer = el.value;
-    if (timerToggle.checked) {
-        stopCountDown();
-        startCountDown();
-    }
+    if (!(+evt.target.value >= 1)) return;
+    timerTime = evt.target.value;
+    savedata.timer = evt.target.value;
     save();
+    init();
 });
 
-function handleCountDown() {
-    timerToggled = timerToggle.checked;
-    if (timerToggled)
-        startCountDown();
-    else
-        stopCountDown();
-}
-
-timerToggle.addEventListener("click", evt => {
-    handleCountDown();
+timerToggle.addEventListener("click", () => {
+    timerToggled = appState.timerOn = timerToggle.checked;
+    save();
+    stopCountDown();
+    init();
 });
 
-let dehoverQueue = [];
+document.getElementById('start-button').addEventListener('click', startApp);
+document.getElementById('resume-button').addEventListener('click', resumeApp);
+pauseButton.addEventListener('click', () => { pauseButton.blur(); paused ? resumeApp() : pauseApp(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseApp(); });
+
 function handleKeyPress(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const tagName = event.target.tagName.toLowerCase();
-    const isEditable = event.target.isContentEditable;
-    if (tagName === "button" || tagName === "input" || tagName === "textarea" || isEditable) {
-        return;
-    }
+    if (event.code === 'Escape' && typeof closePanels === 'function' && closePanels()) return;
+    if (["input", "textarea", "select", "summary"].includes(tagName) || event.target.isContentEditable) return;
+    if (tagName === 'button' && ["Space", "Enter"].includes(event.code)) return;
     if (missExplanationOpen) {
         if (["Space", "Enter", "KeyJ", "KeyK", "Digit1", "Digit2", "ArrowLeft", "ArrowRight", "Escape"].includes(event.code)) {
             event.preventDefault();
@@ -1079,35 +862,29 @@ function handleKeyPress(event) {
         }
         return;
     }
+    if (event.code === 'KeyH') return togglePanel('panel-progress');
+    if (event.code === 'KeyS') return togglePanel('panel-settings');
+    if (panelOpen()) return;
+    if (["Space", "Enter"].includes(event.code)) {
+        event.preventDefault();
+        if (!started) startApp();
+        else if (paused) resumeApp();
+        else if (!revealButton.hidden) revealQuestion();
+        else if (event.code === 'Space') pauseApp();
+        return;
+    }
+    if (!canAnswer()) return;
+    if (question.format === 'choice') {
+        const i = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(event.code), j = ["KeyA", "KeyB", "KeyC", "KeyD"].indexOf(event.code);
+        if (revealButton.hidden && Math.max(i, j) >= 0) pickChoice(Math.max(i, j));
+        return;
+    }
     switch (event.code) {
-        case "KeyH":
-            historyCheckbox.checked = !historyCheckbox.checked;
-            if (historyCheckbox.checked) {
-                const firstEntry = historyList.firstElementChild;
-                if (firstEntry) {
-                    const explanationButton = firstEntry.querySelector(`button.explanation-button`);
-                    if (explanationButton) {
-                        explanationButton.dispatchEvent(new Event("mouseenter"));
-                        dehoverQueue.push(() => {
-                            explanationButton.dispatchEvent(new Event("mouseleave"));
-                        });
-                    }
-                }
-            } else {
-                dehoverQueue.forEach(callback => {
-                    callback();
-                });
-            }
-            break;
         case "KeyA":
-            if (savedata.enableCarouselMode) {
-                carouselBackButton.click();
-            }
+            if (savedata.enableCarouselMode) carouselBackButton.click();
             break;
         case "KeyD":
-            if (savedata.enableCarouselMode) {
-                carouselNextButton.click();
-            }
+            if (savedata.enableCarouselMode) carouselNextButton.click();
             break;
         case "KeyJ":
         case "Digit1":
@@ -1119,12 +896,6 @@ function handleKeyPress(event) {
         case "ArrowRight":
             checkIfFalse();
             break;
-        case "Space":
-            timerToggle.checked = !timerToggle.checked;
-            handleCountDown();
-            break;
-        default:
-            break;
     }
 }
 
@@ -1132,4 +903,5 @@ document.addEventListener("keydown", handleKeyPress);
 
 registerEventHandlers();
 load();
+renderStage();
 init();

@@ -18,9 +18,13 @@ These drive the real page in headless Chromium (Playwright). Serve the repo root
 - `sweep.js [n]` — every family and answer format at arity 2–5 and 2–12 premises: items that fail to
   build (`:k`), throw (`T`), step down in arity (`d`, expected for Analogy, Mapping, Repair) or take
   over 500 ms. Should end with `errors []`.
-- `play.js [items] [accuracy] [arity]` — plays through the buttons with everything on
+- `play.js [items] [accuracy] [arity] [tf|choice]` — plays through the buttons with everything on
   (formats, interrogate, explanations, auto progression). Should print `stalls 0`
   and `errors []`.
 - `progression.js` — drives the progression rule directly: a perfect run lifts the types in it that
   have their own evidence, misses step down only the type that made them, load before speed, levels kept
   per arity. Every line should start with `ok`.
+- `shortcuts.js [n]` — can an item be answered without working it out: from the conclusion's wording, by counting
+  "opposite"s, from the two end premises, or (four choices) from how often terms are mentioned. Also solves every
+  two-term four-choice item again from its text. Should end with `wrong keys: 0` and `over the line: none`. Takes about 6 minutes.
+- `page.js` — start, pause, panels, keys, the cover, old saved data, a full store, export and import. Every line `ok`.

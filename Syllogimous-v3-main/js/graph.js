@@ -116,9 +116,8 @@ class ProgressGraph {
     async plotScore() {
         let data = await getAllRRTProgress();
         data = data.filter(q => q.timeElapsed >= 1500);
-        if (!data || data.length === 0) {
-            return;
-        }
+        document.getElementById('graph-note').textContent = data.length ? 'Timed questions only' : 'Nothing to chart yet. Timed questions show up here.';
+        if (data.length === 0) return;
         const typeData = this.calculateTypeData(data, false);
         const premiseLevelData = this.calculateTypeData(data, true);
 
@@ -155,7 +154,7 @@ class ProgressGraph {
         const totalTimeSpent = timeData.map(entry => entry.time).reduce((a,b) => a + b, 0);
         const totalHours = totalTimeSpent / 60;
         const extraMinutes = totalTimeSpent % 60;
-        const totalTimeSpentDisplay = `Total = ${totalHours.toFixed(0)}h ${extraMinutes.toFixed(0)}m`
+        const totalTimeSpentDisplay = `Total = ${Math.floor(totalHours)}h ${Math.floor(extraMinutes)}m`
         const timeDatasets = [{
             label: `Time Spent (Minutes)`,
             data: timeData.map(entry => ({ x: entry.day, y: entry.time })),
@@ -222,7 +221,7 @@ class ProgressGraph {
                         display: subtitle ? true : false,
                         text: subtitle,
                         align: 'end',
-                        color: '#EEEEEE',
+                        
                     }
                 },
             },
@@ -297,10 +296,4 @@ graphClose.addEventListener('click', () => {
 
 graphButton.addEventListener('click', () => {
     PROGRESS_GRAPH.createGraph();
-});
-
-document.addEventListener('click', (event) => {
-  if (graphPopup.classList.contains('visible') && !graphPopup.contains(event.target) && !graphButton.contains(event.target)) {
-      PROGRESS_GRAPH.clearGraph();
-  }
 });

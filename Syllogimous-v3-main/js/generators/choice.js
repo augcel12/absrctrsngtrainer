@@ -30,7 +30,8 @@ function applyChoice(out, claims) {
 // ---------------------------------------------------------------- items built on the arity engines
 // One claim the premises force and three they don't, in the same wording, about different terms, none of
 // them settled by a single premise. Returns { claims, concl, support } or null.
-function arChoice(fam, r, W) {
+// `keep` also hands back the claims as engine facts, for the checks.
+function arChoice(fam, r, W, keep) {
     try {
         const eng = fam.engine(r.N), M = eng.mask(r.facts);
         const banned = new Set(r.facts.map(f => f.key));
@@ -74,7 +75,7 @@ function arChoice(fam, r, W) {
         if (!best) return null;
         return {
             claims: [{ html: best.concl.html(W, true), ok: true }, ...best.wrong.map(c => ({ html: c.html(W, true), ok: false }))],
-            concl: best.concl, support: best.support,
+            concl: best.concl, support: best.support, ...(keep ? { facts: [best.concl, ...best.wrong] } : {}),
         };
     } catch (e) { return null; }
 }

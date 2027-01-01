@@ -21,8 +21,22 @@ const TYPE_TO_OVERRIDES = {
 };
 
 const progressTracker = document.getElementById("progress-tracker");
-const dailyProgressTracker = document.getElementById("daily-progress-container");
-const weeklyProgressTracker = document.getElementById("weekly-progress-container");
+const levelNote = document.getElementById("level-note");
+const goalNote = document.getElementById("goal-note");
+
+const TYPE_NAMES = {
+    "distinction": "Distinction", "syllogism": "Syllogism", "binary": "Binary", "space-two-d": "Space 2D", "space-three-d": "Space 3D",
+    "anchor-space": "Anchor space", "requirement": "Requirement", "contexts": "Contexts", "balance": "Balance", "ring": "Ring",
+    "hierarchy": "Hierarchy", "difference": "Difference", "intervals": "Intervals", "perspective": "Perspective", "grouping": "Grouping",
+    "mapping": "Mapping", "fmt-name": "Name the relation", "fmt-missing": "Missing link", "fmt-repair": "Repair",
+};
+// the switch that turns each type on
+const TYPE_TOGGLES = {
+    "distinction": "enableDistinction", "syllogism": "enableSyllogism", "space-two-d": "enableDirection", "space-three-d": "enableDirection3D",
+    "anchor-space": "enableAnchorSpace", "requirement": "enableRequirement", "contexts": "enableContexts", "balance": "enableBalance", "ring": "enableRing",
+    "hierarchy": "enableHierarchy", "difference": "enableDifference", "intervals": "enableIntervals", "perspective": "enablePerspective",
+    "grouping": "enableGrouping", "mapping": "enableMapping",
+};
 
 function findAutoProgressionTrailing() {
     return Math.max(5, Math.min(savedata.autoProgressionTrailing || 20, 50));
@@ -39,22 +53,30 @@ function findAutoProgressionTrailing() {
 // Going DOWN is charged to the type that missed: DEMOTE_MISSES misses among its last DEMOTE_WINDOW
 // items at its level step that type down, and only that type.
 //
+// A type that has never had a level is placed first: three right in a row add a premise, until its first
+// miss, and from there the run of 20 is the only way up. Starting everyone at the bottom behind the same
+// gate spends the first weeks on items that ask nothing.
+//
 // A step up is load first: if the time limit is within the budget (seconds per premise), add a
 // premise and that premise's time; if not, take time off toward the budget. A step down is time
 // first: add time while it stays under 1.5x the budget per premise, then drop a premise.
-const RUN_EVIDENCE = 3, DEMOTE_MISSES = 2, DEMOTE_WINDOW = 8;
+const RUN_EVIDENCE = 3, DEMOTE_MISSES = 2, DEMOTE_WINDOW = 8, PLACE_RUN = 3;
 
 function levelArity() {
     const a = +savedata.arity || 2;
     return a >= 3 ? Math.min(5, a) : 2;
 }
-function levelKey(type) { return type + '@' + levelArity(); }
+// Four-choice questions keep levels of their own: the same premises ask more of you there.
+function levelMode() {
+    return savedata.answerStyle === 'choice' ? levelArity() + 'c' : levelArity();
+}
+function levelKey(type) { return type + '@' + levelMode(); }
 
 // The overrides always hold the levels of the CURRENT arity (the generators read them). When the
 // arity dial moves, they are stored under the old arity and the new arity's levels are put back.
 // An arity met for the first time starts from the levels you had.
 function syncArityLevels() {
-    const a = levelArity(), from = savedata.levelsArity;
+    const a = levelMode(), from = savedata.levelsArity;
     if (from === a) return;
     const levels = { ...(savedata.levels || {}) };
     for (const [type, [pKey, tKey]] of Object.entries(TYPE_TO_OVERRIDES)) {
@@ -68,8 +90,25 @@ function syncArityLevels() {
 
 function runState() {
     const st = appState.run || (appState.run = { streak: 0, inRun: [], own: {}, recent: {} });
-    st.own = st.own || {}; st.recent = st.recent || {}; st.inRun = st.inRun || [];
+    st.own = st.own || {}; st.recent = st.recent || {}; st.inRun = st.inRun || []; st.placing = st.placing || {};
     return st;
+}
+
+// is this type still being placed? Decided the first time it is answered, ended by its first miss.
+function isPlacing(type) {
+    const st = runState(), key = levelKey(type);
+    if (st.placing[key] === undefined) {
+        const [pKey, tKey] = TYPE_TO_OVERRIDES[type];
+        st.placing[key] = !savedata[pKey] && !savedata[tKey] && !(key in st.own) && !((savedata.levels || {})[key]);
+    }
+    return st.placing[key];
+}
+function setLevel(type, P, T) {
+    const [pKey, tKey] = TYPE_TO_OVERRIDES[type];
+    savedata[pKey] = Math.max(2, Math.min(30, P));
+    savedata[tKey] = Math.max(5, Math.min(600, Math.round(T)));
+    savedata.levels = { ...(savedata.levels || {}), [levelKey(type)]: { P: savedata[pKey], T: savedata[tKey] } };
+    savedata.levelsArity = levelMode();
 }
 
 function stepLevel(type, dir) {
@@ -84,10 +123,7 @@ function stepLevel(type, dir) {
         if (T + bump <= 1.5 * b * P || P <= 2) T += bump;
         else P -= 1;
     }
-    savedata[pKey] = Math.max(2, Math.min(30, P));
-    savedata[tKey] = Math.max(5, Math.min(600, Math.round(T)));
-    savedata.levels = { ...(savedata.levels || {}), [levelKey(type)]: { P: savedata[pKey], T: savedata[tKey] } };
-    savedata.levelsArity = levelArity();
+    setLevel(type, P, T);
 }
 
 class ProgressStore {
@@ -111,7 +147,7 @@ class ProgressStore {
         // interrogate: the clock stopped when the premises were hidden, so the time is the study time
         q.timeElapsed = (q.hiddenAt || q.answeredAt) - q.startedAt;
         delete q.hiddenAt;
-        q.premises = q.plen || q.premises.length;
+        q.premises = q.plen || getLevelPremises(q);
         q.countdown = q.tlen || q.countdown || savedata.timer;
         q.key = this.calculateKey(q);
         delete q.plen;
@@ -142,7 +178,22 @@ class ProgressStore {
         const type = TYPE_TO_OVERRIDES[q.type] ? q.type : null;
         const key = type && levelKey(type);
         const right = q.correctness === 'right';
-        let changed = false;
+        let changed = false, steps = 0;
+        if (key && isPlacing(type)) {
+            const [pKey] = TYPE_TO_OVERRIDES[type], b = Math.max(1, +savedata.autoProgressionGoal || 10);
+            const P = savedata[pKey] || savedata.premises;
+            if (right) {
+                st.own[key] = (st.own[key] || 0) + 1;
+                if (st.own[key] >= PLACE_RUN) { setLevel(type, P + 1, Math.max(b * (P + 1), +savedata.timer)); st.own[key] = 0; changed = true; steps = 1; }
+            } else {
+                st.placing[key] = false;
+                st.own[key] = 0;
+                if (savedata[pKey]) { setLevel(type, P - 1, Math.max(b * (P - 1), +savedata.timer)); changed = true; }
+                else setLevel(type, P, +savedata.timer);
+            }
+            st.streak = right ? st.streak + 1 : 0;
+            if (!right) st.inRun = [];
+        } else {
         if (key) st.recent[key] = [...(st.recent[key] || []), right].slice(-DEMOTE_WINDOW);
         if (right) {
             st.streak++;
@@ -155,6 +206,7 @@ class ProgressStore {
                     const k = levelKey(t);
                     if ((st.own[k] || 0) >= RUN_EVIDENCE) {
                         stepLevel(t, 1);
+                        steps++;
                         st.own[k] = 0; st.recent[k] = [];
                         changed = true;
                     }
@@ -167,11 +219,14 @@ class ProgressStore {
                 st.own[key] = 0;
                 if (st.recent[key].filter(r => !r).length >= DEMOTE_MISSES) {
                     stepLevel(type, -1);
+                    steps--;
                     st.recent[key] = [];
                     changed = true;
                 }
             }
         }
+        }
+        if (steps) q.steps = steps;
         if (changed) {
             q.didTriggerProgress = true;
             populateSettings();
@@ -179,66 +234,71 @@ class ProgressStore {
     }
 
     async renderCurrentProgress(question) {
-        await this.renderAutoProgressionTrailing(question);
-        await this.renderDailyProgress();
-        await this.renderWeeklyProgress();
+        this.renderRun();
+        this.renderLevel(question);
+        await this.renderGoal();
     }
 
-    async renderAutoProgressionTrailing(question) {
-        progressTracker.innerHTML = '';
-        if (!savedata.autoProgression) {
-            progressTracker.classList.remove('visible');
-            return;
-        }
-        progressTracker.classList.add('visible');
-        // the current run: filled for each right answer in a row, empty for what is left
-        const n = findAutoProgressionTrailing(), streak = runState().streak;
-        const width = 100 / n;
-        for (let i = 0; i < n; i++) {
-            const span = document.createElement('span');
-            span.classList.add('trailing-dot', i < streak ? 'success' : 'empty');
-            span.style.width = `${width.toFixed(2)}%`;
-            progressTracker.appendChild(span);
-        }
+    // the run toward the next level, along the bottom
+    renderRun() {
+        const on = savedata.autoProgression && timerToggled;
+        progressTracker.classList.toggle('visible', !!on);
+        if (!on) return;
+        const n = findAutoProgressionTrailing(), streak = Math.min(n, runState().streak);
+        progressTracker.querySelector('.run__fill').style.width = `${100 * streak / n}%`;
+        progressTracker.querySelector('.run__text').textContent = `${streak} of ${n} in a row`;
     }
 
-    async renderDailyProgress() {
-        if (!savedata.dailyProgressGoal) {
-            dailyProgressTracker.classList.remove('visible');
-            return;
-        }
-        dailyProgressTracker.classList.add('visible');
-        const progressToday = await getTodayRRTProgress();
-        const minutesSpent = progressToday.map(q => q.timeElapsed).reduce((a, b) => a + b, 0) / 1000 / 60;
-        this.fillProgressTracker(dailyProgressTracker, minutesSpent, savedata.dailyProgressGoal);
+    renderLevel(question) {
+        if (!question || !timerToggled) { levelNote.textContent = ''; return; }
+        const secs = findStartingTimerCount(), type = TYPE_TO_OVERRIDES[question.type] ? question.type : null;
+        const placing = savedata.autoProgression && type && isPlacing(type);
+        levelNote.textContent = placing ? 'Finding your level' : `Level: ${question.plen || getLevelPremises(question)} premises in ${secs} s`;
     }
 
-    async renderWeeklyProgress() {
-        if (!savedata.weeklyProgressGoal) {
-            weeklyProgressTracker.classList.remove('visible');
-            return;
-        }
-        weeklyProgressTracker.classList.add('visible');
-        const progressWeek = await getWeekRRTProgress();
-        const minutesSpent = progressWeek.map(q => q.timeElapsed).reduce((a, b) => a + b, 0) / 1000 / 60;
-        this.fillProgressTracker(weeklyProgressTracker, minutesSpent, savedata.weeklyProgressGoal);
+    async renderGoal() {
+        const today = totals(await getTodayRRTProgress());
+        goalNote.textContent = savedata.dailyProgressGoal ? `Today ${Math.floor(today.minutes)} of ${savedata.dailyProgressGoal} min` : `Today ${Math.floor(today.minutes)} min`;
     }
 
-    fillProgressTracker(tracker, minutesSpent, goal) {
-        const percentComplete = Math.max(0, Math.min(100 * minutesSpent / goal, 100));
-        tracker.querySelector('.progress-fill').style.height = `${percentComplete}%`;
-        tracker.querySelector('.progress-value').innerText = `${Math.floor(minutesSpent)} / ${goal}`;
-        if (percentComplete >= 100) {
-            tracker.querySelector('.progress-fill').classList.remove('halfway');
-            tracker.querySelector('.progress-fill').classList.add('complete');
-        } else if (percentComplete >= 50) {
-            tracker.querySelector('.progress-fill').classList.add('halfway');
-            tracker.querySelector('.progress-fill').classList.remove('complete');
-        } else {
-            tracker.querySelector('.progress-fill').classList.remove('halfway');
-            tracker.querySelector('.progress-fill').classList.remove('complete');
-        }
+    // before the first question: what is on, at which level, and how today stands
+    async renderStart() {
+        const on = Object.entries(TYPE_TOGGLES).filter(([, k]) => savedata[k]);
+        document.getElementById('start-levels').innerHTML = on.map(([t]) => {
+            const [pKey, tKey] = TYPE_TO_OVERRIDES[t];
+            return `<div class="start__row"><span>${TYPE_NAMES[t]}</span><span>${savedata[pKey] || savedata.premises} premises, ${savedata[tKey] || savedata.timer} s</span></div>`;
+        }).join('');
+        const today = totals(await getTodayRRTProgress());
+        const goal = savedata.dailyProgressGoal;
+        document.getElementById('start-note').textContent = today.count
+            ? `Today: ${Math.floor(today.minutes)}${goal ? ` of ${goal}` : ''} min, ${today.count} questions, ${today.steps} ${today.steps === 1 ? 'level' : 'levels'} up.`
+            : goal ? `Today’s goal is ${goal} min.` : 'Nothing done yet today.';
+        questionNumber = today.count + 1;
+        this.renderRun();
+        goalNote.textContent = '';
+        levelNote.textContent = '';
     }
+
+    async renderStats() {
+        const day = totals(await getTodayRRTProgress()), week = totals(await getWeekRRTProgress()), all = totals(await getAllRRTProgress());
+        const mins = m => (m >= 120 ? `${(m / 60).toFixed(1)} h` : `${Math.floor(m)} min`);
+        const rows = [['', day, week, all], ['Time', ...[day, week, all].map(t => mins(t.minutes))], ['Questions', day.count, week.count, all.count],
+            ['Right', ...[day, week, all].map(t => (t.count ? Math.round(100 * t.right / t.count) + '%' : '–'))], ['Levels up', day.steps, week.steps, all.steps]];
+        document.getElementById('progress-stats').innerHTML = rows.map((r, i) => (i === 0
+            ? ['', 'Today', 'This week', 'All'].map(h => `<span class="stats__head">${h}</span>`)
+            : r.map(v => `<span>${v}</span>`)).join('')).join('');
+    }
+}
+
+// the reminder lines above some items are not premises
+const getLevelPremises = q => (q.premises || []).filter(p => !/^<span class="negation-explainer">/.test(p)).length;
+function totals(list) {
+    return {
+        minutes: list.reduce((a, q) => a + (q.timeElapsed || 0), 0) / 60000,
+        count: list.length,
+        right: list.filter(q => q.correctness === 'right').length,
+        steps: list.reduce((a, q) => a + Math.max(0, q.steps || 0), 0),
+    };
 }
 
 const PROGRESS_STORE = new ProgressStore();

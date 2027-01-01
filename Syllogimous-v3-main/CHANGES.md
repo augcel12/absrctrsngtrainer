@@ -219,3 +219,43 @@ move gave it away and it re-hid when the pointer left. Now the cover is clicked 
 "reveal" and takes a pointer cursor), it stays lifted for that item only, and `renderConclusionSpoiler()`
 puts it back for every new question. Hover does nothing. Clicking elsewhere in the game area does
 nothing — only the conclusion itself, which is where the cover is drawn.
+
+## Checked against two SMART trials; plain layout (Dec 31 2026)
+
+Read Cummins et al. 2026 (JCBS 42, 101032) and McLoughlin et al. 2022 (J Behav Educ 31, 298-325) for what the
+original program does and where it falls down, then tested this page for the same things.
+
+**Answers that could be guessed.** SMART only ever asks yes / no. Here the wording of a conclusion often gave its
+answer away, because the best candidate was picked *after* deciding whether the item should be true. Guessing from
+the wording alone was right up to 97% of the time (Hierarchy, Intervals and Perspective worst; Space 2D at two-term
+premises 64% at 8 premises, "plain direction means false"). Now a wording is only used when the same premises could
+make it true or false, and it is chosen first (`arBuild`); Space draws how many axes a false direction names from
+another item; syllogisms fail by one change to a valid form; Interrogate picks the wording before the answer. All
+types now sit at about 50%.
+- Distinction, Contexts: counting the "opposite"s on the page answered 65-89%. From four premises (Contexts: five) at
+  least one premise hangs off the path, so which ones count has to be traced. Now about 50%.
+- Requirement: the two premises naming the asked terms answered 93%. False items now mostly break in the middle: 57-60%.
+- Perspective at three premises and arity 2 was always false. Fixed.
+
+**Four choices** (`choice.js`, Settings, Questions, Answer; off for existing profiles). Four statements about
+different terms, worded alike, one of which must be true. One chain is no longer enough and a guess is right 1 in 4.
+Every type; falls back to true / false where four can't be built. Levels are kept separately from true / false.
+
+**Grouping** (`grouping.js`). SMART's tests include "different", which nothing here covered: Distinction has two
+sides, so its opposites always combine. With three groups "different" does not combine; elimination does the work.
+
+**Levels.** A type that has never had a level climbs every 3 right until its first miss, then the run of 20 is the
+only way up, as before. Anyone who already has levels is unaffected. Levels gained are counted in Progress.
+
+**Nothing lost.** The history was kept whole in localStorage; once that filled, saving failed, levels included. The
+last 200 items are kept there now (every timed answer is still in the database), and a full store gives up history
+before levels. The timer was off on every load, and untimed answers are not recorded, so it now stays as you left it.
+Export and import in Settings.
+
+**Layout.** One white page: question, answers, clock, run. Start and Pause; the clock stops when a panel is open or
+the page is out of sight, and nothing runs until Start. Settings are one list with the rarely used ones folded. Gone:
+background picture, colour box, full-screen feedback, "Fast UI", the decorative fonts and images. Dark is a switch.
+`css/app.css` replaces styles / minimal / codec / arity.css; `panels.js`, `backup.js` are new.
+The next question is built while the current one is being read.
+
+Checks added: `shortcuts.js`, `page.js`; `e2e.js`, `wording.js`, `sweep.js`, `progression.js`, `play.js` extended.

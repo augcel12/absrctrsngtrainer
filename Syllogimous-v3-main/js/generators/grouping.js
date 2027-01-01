@@ -79,7 +79,8 @@ function arGroupingFamily() {
         hidden(N) {
             for (;;) {
                 const m = Int8Array.from(arRange(N).map(() => Math.floor(Math.random() * 3)));
-                if (new Set(m).size === 3) return m;
+                // with four terms in three groups only two of them share one, so "same" could never be true
+                if (new Set(m).size === (N < 5 ? 2 : 3)) return m;
             }
         },
         simple(h, N) {
