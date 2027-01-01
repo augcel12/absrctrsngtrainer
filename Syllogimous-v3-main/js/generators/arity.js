@@ -836,6 +836,15 @@ function arQuestion(fam, P, extra) {
         const qs = arInterrogateQueries(fam, r, W, interrogateCount());
         if (qs) applyInterrogate(out, qs);
     }
+    if (!extra.analogy && !out.queries && typeof choiceActive === 'function' && choiceActive()) {
+        const ch = arChoice(fam, r, W);
+        if (ch) {
+            applyChoice(out, ch.claims);
+            r = { ...r, concl: ch.concl, support: ch.support, isValid: true };
+            out.support = arSupportHTML(r, W);
+            out.supportConclusion = out.conclusion;
+        }
+    }
     // the facts stay behind (they carry functions); the steps are worked out if an explanation is wanted
     if (!extra.analogy && !out.queries && typeof arDeriveKeep === 'function') out.deriveId = arDeriveKeep(fam, r, W);
     // a false conclusion that imitates one that follows: say which one does
@@ -971,7 +980,7 @@ function arSyllogismQuestion(sq, length) {
                 if (!best || score > best.score) best = { c, sup, score };
             }
             if (!best) continue;
-            let concl = best.c;  // eslint-disable-line
+            let concl = best.c, nearMisses = [];  // eslint-disable-line
             {
                 // a near miss of what does follow: converted, quantifier changed, or one term swapped,
                 // still possible but not implied
@@ -985,12 +994,20 @@ function arSyllogismQuestion(sq, length) {
                 const shape = s => `${s.q}${s.S.length}${s.Y.length}`;
                 const good = shuffle(mut).filter(s => shape(s) === shape(c) && !keys.has(s.key) && eng.value(facts, s) === false);
                 if (!good.length) continue;
+                nearMisses = good;
                 if (!want) concl = good[0];
             }
             const W = createStimuli(m);
             const premises = scramble(shuffle(facts.map(f => arSetHTML(f, W, false))));
             const countdown = sq.getCountdown();
-            return {
+            const asChoice = item => {
+                const wrong = [...new Map(nearMisses.map(s => [s.key, s])).values()].slice(0, 3);
+                if (!choiceActive() || wrong.length < 3) return item;
+                const out = applyChoice({ ...item }, [{ html: arSetHTML(best.c, W, true), ok: true }, ...wrong.map(s => ({ html: arSetHTML(s, W, true), ok: false }))]);
+                out.syllogismNearMiss = out.format === 'choice' ? false : item.syllogismNearMiss;
+                return out;
+            };
+            return asChoice({
                 category: 'Syllogism', type: 'syllogism', startedAt: new Date().getTime(),
                 premises, conclusion: arSetHTML(concl, W, false), isValid: want,
                 plen: P, modifiers: ['ar' + k], arity: k, arityAsked: k, arTier: AR_TIERS.indexOf(tier),
@@ -999,7 +1016,7 @@ function arSyllogismQuestion(sq, length) {
                 syllogismNearMiss: !want,
                 regions: { terms: W.slice(0, m), rows: arRange(R).filter(r => H[r]).map(r => arRange(m).map(t => (r >> t) & 1)) },
                 ...(countdown && { countdown }),
-            };
+            });
         }
     }
     return null;

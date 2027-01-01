@@ -492,6 +492,8 @@ function generateQuestion() {
             generators.push(createRingGenerator(quota));
         if (savedata.enableHierarchy)
             generators.push(createHierarchyGenerator(quota));
+        if (savedata.enableGrouping)
+            generators.push(createGroupingGenerator(quota));
         if (savedata.enableDifference)
             generators.push(createDifferenceGenerator(quota));
         if (savedata.enableIntervals)

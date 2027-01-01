@@ -141,7 +141,8 @@ class DistinctionQuestion {
         }
 
         const countdown = this.getCountdown();
-        return {
+        const claim = (a, b, truth) => choiceStatement(((this.bucketMap[a] === this.bucketMap[b]) === truth ? createSamePremise : createOppositePremise)(a, b));
+        return choiceFromGraph({
             category: "Distinction",
             type: "distinction",
             startedAt: new Date().getTime(),
@@ -151,7 +152,7 @@ class DistinctionQuestion {
             conclusion: this.conclusion,
             ...(savedata.widePremises && { plen: length }),
             ...(countdown && { countdown }),
-        };
+        }, this.neighbors, claim);
     }
     
     getCountdown() {

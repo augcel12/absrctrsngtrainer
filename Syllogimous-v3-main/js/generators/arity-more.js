@@ -464,6 +464,7 @@ function fmtArWeightsFromFacts(facts, N) {
         if (!q || !q._mp) return q;
         const mp = q._mp;
         delete q._mp;                                  // never rides along into the saved item
+        if (choiceActive()) applyChoice(q, mp.claims);
         if (!arityActive()) return q;
         const extra = mpArityPremises(mp.Wa, mp.Wb, mp.pts, mp.ptsB, mp.x, mp.y);
         if (!extra.length) return q;

@@ -125,7 +125,7 @@ class MappingQuestion {
             + `<div><div class="xp-head">Second set</div>${grid(Wb, ptsB)}</div></div>`;
 
         const countdown = savedata.overrideMappingTime;
-        return {
+        const item = {
             category: 'Mapping',
             type: 'mapping',
             startedAt: new Date().getTime(),
@@ -138,6 +138,11 @@ class MappingQuestion {
             _mp: { Wa, Wb, pts, ptsB, x, y },      // for arity-more.js, removed there
             ...(countdown && { countdown }),
         };
+        // the same question with four places to choose from, the closest lures among them
+        const js = [...new Set(lures.map(l => l.j).filter(j => j !== right))].slice(0, 3);
+        const at = j => `<span class="subject">${Wa[x]}</span> <span class="relation">has the same place as</span> <span class="subject">${Wb[j]}</span>`;
+        item._mp.claims = [right, ...js].map(j => ({ html: at(j), ok: j === right }));
+        return item;
     }
 }
 

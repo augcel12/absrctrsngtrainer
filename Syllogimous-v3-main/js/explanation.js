@@ -226,6 +226,7 @@ function createExplanationModel(q) {
     if (q.ring) return createExplanationRing(q.ring);
     if (q.regions) return createExplanationRegions(q.regions);
     if (q.needs) return createExplanationNeeds(q.needs);
+    if (q.trio) return `<div class="xp-groups">${q.trio.map(g => `<div class="xp-group">${g.map(w => `<div class="xp-group__w">${w}</div>`).join('') || '<div class="xp-group__w">—</div>'}</div>`).join('')}</div>`;
     if (q.bucket) return createExplanationBucket(q);
     if (q.buckets) return createExplanationBuckets(q);
     if (q.wordCoordMap) {

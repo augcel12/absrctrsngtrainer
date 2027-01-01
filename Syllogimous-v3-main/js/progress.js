@@ -16,6 +16,7 @@ const TYPE_TO_OVERRIDES = {
     "fmt-name" : [ "overrideFmtNamePremises", "overrideFmtNameTime" ],
     "fmt-missing" : [ "overrideFmtMissingPremises", "overrideFmtMissingTime" ],
     "fmt-repair" : [ "overrideFmtRepairPremises", "overrideFmtRepairTime" ],
+    "grouping"     : [ "overrideGroupingPremises"   , "overrideGroupingTime" ],
     "mapping"      : [ "overrideMappingPremises"    , "overrideMappingTime" ],
 };
 

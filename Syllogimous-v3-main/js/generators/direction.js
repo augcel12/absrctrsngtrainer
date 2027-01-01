@@ -335,7 +335,22 @@ class DirectionQuestion {
         if (numInterleaved > 0) {
             modifiers.push(`interleave`);
         }
-        return {
+        // the wrong directions are made like a false conclusion's: as often level on an axis as a true one
+        const words = Object.keys(wordCoordMap);
+        const claim = (a, b, truth) => {
+            const [diff, dir] = getConclusionCoords(wordCoordMap, a, b);
+            if (dir.slice(0, 3).every(c => c === 0)) return null;
+            if (truth) return choiceStatement(this.generator.createDirectionStatement(a, b, dir));
+            let other = null;
+            for (let t = 0; t < 20 && !other; t++) {
+                const [x, y] = pickRandomItems(words, 2).picked, d = getConclusionCoords(wordCoordMap, x, y)[1];
+                if (d.slice(0, 3).some(c => c !== 0)) other = d;
+            }
+            const wrong = (other && this.incorrectDirections.chooseLevelled(usedDirCoords, dir, diff, other.filter(c => c === 0).length))
+                || this.incorrectDirections.chooseIncorrectCoord(usedDirCoords, dir, diff);
+            return choiceStatement(this.generator.createDirectionStatement(a, b, wrong));
+        };
+        const item = {
             category: this.generator.getName(),
             type: normalizeString(this.generator.getName()),
             ...((totalTransforms > 0 || savedata.widePremises) && { plen: length }),
@@ -347,7 +362,9 @@ class DirectionQuestion {
             operations,
             conclusion,
             ...(countdown && { countdown }),
-        }
+        };
+        // after a transformation only the terms it moved are worth asking about, so those stay true / false
+        return totalTransforms === 0 ? choiceFromGraph(item, neighbors, claim) : item;
     }
 
     createAnalogy(length) {

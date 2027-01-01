@@ -264,6 +264,9 @@ function renderJunkEmojis(question) {
         question.buckets = question.buckets.map(bucket => bucket.map(renderJunkEmojisText));
     }
 
+    if (question.trio) question.trio = question.trio.map(g => g.map(renderJunkEmojisText));
+    if (question.choices) question.choices = question.choices.map(renderJunkEmojisText);
+
     if (question.wordCoordMap) {
         const words = Object.keys(question.wordCoordMap);
         for (const word of words) {

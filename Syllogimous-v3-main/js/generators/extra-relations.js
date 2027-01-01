@@ -290,7 +290,7 @@ class RequirementQuestion {
         premises = scramble(premises);
         premises = premises.map(p => createPremiseHTML(p, true));
 
-        return {
+        const item = {
             category: 'Requirement',
             type: 'requirement',
             startedAt: new Date().getTime(),
@@ -300,6 +300,23 @@ class RequirementQuestion {
             states: requirementWitness(words, requires, chosen),
             ...(savedata.overrideRequirementTime && { countdown: savedata.overrideRequirementTime }),
         };
+        if (!choiceActive()) return item;
+        // what must follow, against the same kind of statement read the wrong way round or across a break
+        const words2 = Object.keys(neighbors), yes = [], no = [];
+        for (const x of words2) for (const y of words2) {
+            if (x === y || treePath(neighbors, x, y).length < 2) continue;
+            const s = { x, y, html: coinFlip() ? workStatement(x, y) : failStatement(y, x) };
+            (reaches(x, y) ? yes : no).push(s);
+        }
+        if (!yes.length || no.length < 3) return item;
+        const right = pickRandomItems(yes, 1).picked[0];
+        // the wrong way round on other forced pairs first, then anything else
+        const back = no.filter(s => reaches(s.y, s.x)), rest = no.filter(s => !reaches(s.y, s.x));
+        const wrong = [...shuffle(back).slice(0, 1 + Math.floor(Math.random() * 2)), ...shuffle(rest)];
+        for (const s of shuffle(back)) if (!wrong.includes(s)) wrong.push(s);
+        const out = applyChoice({ ...item }, [{ html: right.html, ok: true }, ...wrong.slice(0, 3).map(s => ({ html: s.html, ok: false }))]);
+        if (out.format === 'choice') out.states = requirementWitness(words, requires, { x: right.x, y: right.y, kind: 'work', valid: true });
+        return out;
     }
 }
 
@@ -382,7 +399,11 @@ class ContextsQuestion {
             const isValid = statesSame === actuallySame;
 
             const bucketsFor = (p) => [words.filter(w => p[w] === 0), words.filter(w => p[w] === 1)];
-            return {
+            const claim = (x, y, truth) => {
+                const inX = coinFlip(), p = inX ? parX : parY;
+                return contextPrefix(inX ? ctxX : ctxY) + choiceStatement(((p[x] === p[y]) === truth ? createSamePremise : createOppositePremise)(x, y));
+            };
+            return choiceFromGraph({
                 category: 'Contexts',
                 type: 'contexts',
                 startedAt: new Date().getTime(),
@@ -394,7 +415,7 @@ class ContextsQuestion {
                     { category: 'Contexts', buckets: bucketsFor(parY) },
                 ],
                 ...(savedata.overrideContextsTime && { countdown: savedata.overrideContextsTime }),
-            };
+            }, neighbors, claim);
         }
         throw new Error('Contexts: could not build an item');
     }
@@ -452,10 +473,10 @@ class BalanceQuestion {
             const [a, b] = new DirectionPairChooser().pickTwoDistantWords(neighbors);
             const r = ratio(a, b);
             if (Math.max(r.p, r.q) > BALANCE_CAP && attempt < 59) continue;
-            best = { words, exp, lines, a, b, r };
+            best = { words, exp, lines, a, b, r, ratio, neighbors };
         }
 
-        const { words, exp, lines, a, b, r } = best;
+        const { words, exp, lines, a, b, r, ratio, neighbors } = best;
         const wantValid = coinFlip();
         let p = r.p, q = r.q;
         if (!wantValid) {
@@ -477,7 +498,18 @@ class BalanceQuestion {
         const weightOf = w => 2 ** (exp[w][0] - min2) * 3 ** (exp[w][1] - min3);
         const bucket = [...words].sort((x, y) => weightOf(x) - weightOf(y)).map(w => `${w}=${weightOf(w)}`);
 
-        return {
+        const claim = (x, y, truth) => {
+            const t = ratio(x, y);
+            let [cp, cq] = [t.p, t.q];
+            if (!truth) {
+                const options = [[cp, cq * 2], [cp, cq * 3], [cp * 2, cq], [cp * 3, cq], ...(cp !== cq ? [[cq, cp], [cq, cp]] : [])]
+                    .map(([m, n]) => { const g = gcd(m, n); return [m / g, n / g]; }).filter(o => Math.max(...o) <= BALANCE_CAP);
+                if (!options.length) return null;
+                [cp, cq] = pickRandomItems(options, 1).picked[0];
+            }
+            return Math.max(cp, cq) > BALANCE_CAP ? null : balanceHTML(cp, x, cq, y);
+        };
+        return choiceFromGraph({
             category: 'Balance',
             type: 'balance',
             startedAt: new Date().getTime(),
@@ -486,7 +518,7 @@ class BalanceQuestion {
             isValid,
             conclusion: balanceHTML(p, a, q, b),
             ...(savedata.overrideBalanceTime && { countdown: savedata.overrideBalanceTime }),
-        };
+        }, neighbors, claim);
     }
 }
 
