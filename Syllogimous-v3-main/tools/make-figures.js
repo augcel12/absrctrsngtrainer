@@ -50,7 +50,7 @@ function draw() {
     const S = [], deg = Array(9).fill(0), touch = new Set();
     const put = s => { S.push(s); [...s.slice(1)].forEach(p => { deg[p]++; touch.add(+p); }); };
     // one connected body: most have a solid piece, some two, and every stroke starts from what is already there
-    if (Math.random() < .75) put(solid()); else touch.add(R(9));
+    if (Math.random() < .85) put(solid()); else touch.add(R(9));
     if (S.length && Math.random() < .4) for (let t = 0; S.length < 2 && t < 20; t++) {
         const s = solid();
         if ([...s.slice(1)].some(p => touch.has(+p)) && clear(s, S[0])) put(s);
@@ -73,9 +73,42 @@ function draw() {
     return S.join('');
 }
 
+// An arrow is a corner, drawn or solid, with a slanted stroke running into its point along the middle. Checked from
+// the parts, since a small arrow hides well in a soft picture, and one would be poison in a question on directions.
+function arrow(code) {
+    const parts = figParts(code), slants = parts.filter(s => 'LAB'.includes(s[0])).map(s => [xy(+s[1]), xy(+s[2])])
+        .filter(([a, b]) => a[0] !== b[0] && a[1] !== b[1]);
+    const into = (tip, dx, dy) => slants.some(ends => {                     // does a slant lie on the line through the tip, behind it?
+        const on = ([x, y]) => (x - tip[0]) * dy === (y - tip[1]) * dx && (x - tip[0]) * dx >= 0;
+        return ends.every(on);
+    });
+    for (const s of parts) if ('QP'.includes(s[0])) {
+        const [a, b, c] = [...s.slice(1)].map(p => xy(+p)), dx = b[0] + c[0] - 2 * a[0], dy = b[1] + c[1] - 2 * a[1];
+        if (into(a, dx, dy)) return true;
+        if (slants.some(([p, q]) => [p, q].some(([x, y]) => x === a[0] + dx && y === a[1] + dy) && (q[0] - p[0]) * dy === (q[1] - p[1]) * dx)) return true;
+    }
+    // a solid triangle with a slant or a curve trailing off behind it reads as a bent arrow
+    for (const s of parts) if (s[0] === 'P') {
+        const [a, b, c] = [...s.slice(1)].map(p => xy(+p)), dx = b[0] + c[0] - 2 * a[0], dy = b[1] + c[1] - 2 * a[1];
+        for (const [p, q] of slants) for (const [from, to] of [[p, q], [q, p]]) {
+            if ([b, c].some(v => v[0] === from[0] && v[1] === from[1]) && (to[0] - from[0]) * dx > 0 && (to[1] - from[1]) * dy > 0) return true;
+        }
+    }
+    for (let n = 0; n < 9; n++) {
+        const at = xy(n), out = parts.filter(s => s[0] === 'L' && s.slice(1).includes(n)).map(s => xy(+(+s[1] === n ? s[2] : s[1]))).map(([x, y]) => [Math.sign(x - at[0]), Math.sign(y - at[1])]);
+        for (const u of out) for (const v of out) {
+            if (u[0] && !u[1] && v[1] && !v[0] && into(at, u[0], v[1])) return true;              // corner with a slant up its middle
+            if (u[0] && u[1] && v[0] && v[1] && u[0] * v[0] + u[1] * v[1] === 0 && out.some(w => w[0] === (u[0] + v[0]) / 2 && w[1] === (u[1] + v[1]) / 2)) return true;   // > with a shaft
+        }
+    }
+    // a bare corner points too
+    const all = parts.flatMap(s => 'L' === s[0] ? [...s.slice(1)].map(p => xy(+p)) : [[-1, -1]]);
+    return [0, 2].some(x => [0, 2].some(y => all.every(p => p[0] === x || p[1] === y)));
+}
+
 (async () => {
     const b = await chromium.launch(), p = await b.newPage();
-    const signs = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+=<>?!&%#@*/|$€£×÷√∞∫∑πΩθφψλγβδσμ∂∇∈∪∩→↗⇒○□△◇☆♡♢✓✕♪☽⌂⚓☂✂'];
+    const signs = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+=<>?!&%#@*/|$€£×÷√∞∫∑πΩθφψλγβδσμ∂∇∈∪∩→←↑↓↗↘↙↖⇒¶§○□△◇☆♡♢✓✕♪☽⌂⚓☂✂'];
     const shapes = await p.evaluate(({ signs, N }) => signs.flatMap(ch => ['sans-serif', 'serif'].flatMap(font => {
         const c = document.createElement('canvas'); c.width = c.height = 300;
         const g = c.getContext('2d', { willReadFrequently: true }); g.font = '500 180px ' + font; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(ch, 150, 150);
@@ -96,18 +129,19 @@ function draw() {
     await b.close();
     const known = shapes.map(s => figNorm(Float64Array.from(s.g)));
     const keep = [], pics = [], seen = new Set();
-    let tried = 0, sign = 0, close = 0;
+    let tried = 0, sign = 0, close = 0, arrows = 0;
     while (keep.length < WANT && tried < TRIES) {
         tried++;
         const code = draw();
         if (!code || seen.has(code)) continue;
         seen.add(code);
+        if (arrow(code)) { arrows++; continue; }
         const pic = figPicture(code);
         if (known.some(k => figAlike(pic, k) > .65)) { sign++; continue; }
         if (pics.some(k => figAlike(pic, k) > .93)) { close++; continue; }
         keep.push(code); pics.push(pic);
     }
-    console.log({ tried, kept: keep.length, likeASign: sign, likeAnother: close });
+    console.log({ tried, kept: keep.length, arrows, likeASign: sign, likeAnother: close });
     fs.writeFileSync(path.join(dir, 'figures-data.js'), '// made by tools/make-figures.js; see figures.js\nconst FIGURES = (\n'
         + keep.join(' ').match(/.{1,110}(?: |$)/g).map(l => `    '${l}'`).join(' +\n') + '\n).split(\' \').filter(Boolean);\n');
 })();

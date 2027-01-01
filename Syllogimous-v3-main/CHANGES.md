@@ -280,7 +280,7 @@ No change to questions, levels or timing apart from that second on a level up.
 Would other kinds of stimulus help? Judged on what a term is for here: it only has to mark which thing is which, and
 the difficulty has to sit in the relations.
 - **Figures: added, on by default.** With words only, a question can be carried by saying the words over. Figures have
-  no name and no sound, so what is left to hold is where each stands to the others. 386 signs, joined strokes and
+  no name and no sound, so what is left to hold is where each stands to the others. 324 signs, joined strokes and
   solid pieces (`figures.js`, `figures-data.js`, made by `tools/make-figures.js`, which drops anything close to a
   letter, digit, arrow or known sign). In a question no two are alike, turned copies included, so telling them apart
   is never a rotation task. Drawn at reading size they are as distinct as the words are.
