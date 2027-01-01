@@ -62,8 +62,7 @@ const URL_ = process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/';
   await p.keyboard.press('h'); await p.waitForTimeout(300);
   await p.click('.hqli summary'); await p.waitForTimeout(100);
   ok('history opens an item', await p.evaluate(() => !!document.querySelector('.hqli__body .hqli-premise')));
-  await p.click('#graph-label'); await p.waitForTimeout(400);
-  ok('charts open', await p.evaluate(() => document.querySelector('#graph-popup').classList.contains('visible'))); await p.click('#graph-close-popup');
+  ok('charts open', await p.evaluate(() => document.querySelectorAll('#progress-charts .chart').length > 0 && document.querySelectorAll('.levels__row[data-type]').length > 0));
   // export, wipe, import
   await p.keyboard.press('Escape'); await p.keyboard.press('s');
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#export-data')]);

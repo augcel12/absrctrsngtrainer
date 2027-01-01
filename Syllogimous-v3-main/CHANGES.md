@@ -294,3 +294,24 @@ the difficulty has to sit in the relations.
   attention, add no relations).
 
 Check added: `tests/browser/terms.js`, every type, format and arity with figures, words and both.
+
+## Progress, rebuilt (Jan 1 2027)
+
+The charts drew one randomly coloured line for every type, premise count and modifier, and mixed up harder levels with
+slower answers. Now (`insights.js`, in place of `graph.js` and the three chart libraries, 360 KB less to load):
+- **What stands out:** up to four plain sentences, shown only when the difference is clearer than chance (3 standard
+  errors; a speed gain 3.3, by rank sum). On histories with nothing in them a sentence appears about 1 time in 100.
+  It looks for: faster at the same difficulty, fading in a session, the type that breaks runs, the premise count where
+  solving drops, time against mistakes, answering too soon or too late.
+- **Levels:** each type's level, its path, right and seconds per premise over the last 50. Picking a type narrows the
+  charts to it. Arities are kept apart.
+- **Same question, then and now:** seconds to a right answer at the same type and number of premises. Differences
+  within chance say "about the same".
+- **How much you can hold:** share solved by premises, lucky guesses taken out (a wrong true / false answer cancels a
+  right one; four choices, a third of one).
+- **Quick answers and slow ones, how long you last, minutes a day.**
+- Recent questions can show only the misses. All answers download as CSV.
+- New answers are stored without the question text, which only the history needs.
+
+Check added: `tests/browser/insights.js`.
+

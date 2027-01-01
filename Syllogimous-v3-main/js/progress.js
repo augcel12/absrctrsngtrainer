@@ -168,7 +168,10 @@ class ProgressStore {
     async storeCompletedQuestion(question) {
         const q = this.convertForDatabase(question);
         if (savedata.autoProgression) this.levelChange(q);
-        await storeProgressData(q);
+        // only what the levels and Progress read: the text of the question stays in the history, not here
+        const kept = {};
+        for (const k of ['type', 'modifiers', 'tags', 'premises', 'correctness', 'timestamp', 'timeElapsed', 'countdown', 'key', 'arity', 'arityAsked', 'format', 'steps', 'didTriggerProgress']) if (q[k] !== undefined) kept[k] = q[k];
+        await storeProgressData(kept);
     }
 
     levelChange(q) {
@@ -294,16 +297,6 @@ class ProgressStore {
             : goal ? `${goal} min to do today` : 'Nothing done yet today';
         this.renderRun();
         goalNote.textContent = '';
-    }
-
-    async renderStats() {
-        const day = totals(await getTodayRRTProgress()), week = totals(await getWeekRRTProgress()), all = totals(await getAllRRTProgress());
-        const mins = m => (m >= 120 ? `${(m / 60).toFixed(1)} h` : `${Math.floor(m)} min`);
-        const rows = [['', day, week, all], ['Time', ...[day, week, all].map(t => mins(t.minutes))], ['Questions', day.count, week.count, all.count],
-            ['Right', ...[day, week, all].map(t => (t.count ? Math.round(100 * t.right / t.count) + '%' : '–'))], ['Levels up', day.steps, week.steps, all.steps]];
-        document.getElementById('progress-stats').innerHTML = rows.map((r, i) => (i === 0
-            ? ['', 'Today', 'This week', 'All'].map(h => `<span class="stats__head">${h}</span>`)
-            : r.map(v => `<span>${v}</span>`)).join('')).join('');
     }
 }
 

@@ -3,21 +3,21 @@ const panelShade = document.getElementById('panel-shade');
 const panels = [...document.querySelectorAll('.panel')];
 let pausedByPanel = false;
 
-function panelOpen() { return panels.some(p => !p.hidden) || graphPopup.classList.contains('visible'); }
+function panelOpen() { return panels.some(p => !p.hidden); }
 
 function openPanel(id) {
     closePanels();
     if (!paused && started && !missExplanationOpen) { pauseApp(); pausedByPanel = true; }
     document.getElementById(id).hidden = false;
     panelShade.hidden = false;
-    if (id === 'panel-progress') PROGRESS_STORE.renderStats();
+    if (id === 'panel-progress') renderInsights();
     document.getElementById(id).querySelector('[data-close]').focus({ preventScroll: true });
 }
 
 // true when something was open
 function closePanels() {
     const any = panelOpen();
-    PROGRESS_GRAPH.clearGraph();
+    if (document.activeElement.closest('.panel')) document.activeElement.blur();      // or the next key goes to something hidden
     panels.forEach(p => p.hidden = true);
     panelShade.hidden = true;
     if (!started) PROGRESS_STORE.renderStart();

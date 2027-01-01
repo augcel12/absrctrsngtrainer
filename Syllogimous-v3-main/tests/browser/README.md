@@ -30,3 +30,5 @@ These drive the real page in headless Chromium (Playwright). Serve the repo root
 - `page.js` — start, pause, panels, keys, the cover, old saved data, a full store, export and import. Every line `ok`.
 - `terms.js [questions per setting]` — every relation type, answer format and arity with figures, with words and with
   both: no raw tags, both kinds in every question when both are on, no look-alike words, figures present in the explanation and the history.
+- `insights.js [folder for pictures]` — Progress on made-up histories: finds the effects put in, its numbers match the
+  records, chance alone rarely gets a sentence, and an empty history is fine.
