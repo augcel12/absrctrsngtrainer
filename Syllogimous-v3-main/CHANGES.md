@@ -252,10 +252,25 @@ last 200 items are kept there now (every timed answer is still in the database),
 before levels. The timer was off on every load, and untimed answers are not recorded, so it now stays as you left it.
 Export and import in Settings.
 
-**Layout.** One white page: question, answers, clock, run. Start and Pause; the clock stops when a panel is open or
-the page is out of sight, and nothing runs until Start. Settings are one list with the rarely used ones folded. Gone:
-background picture, colour box, full-screen feedback, "Fast UI", the decorative fonts and images. Dark is a switch.
-`css/app.css` replaces styles / minimal / codec / arity.css; `panels.js`, `backup.js` are new.
+**Layout.** Start and Pause; the clock stops when a panel is open or the page is out of sight, and nothing runs
+until Start. Settings are one list with the rarely used ones folded. Gone: background picture, colour box,
+full-screen feedback, "Fast UI", the decorative fonts and images. Dark is a switch. `css/app.css` replaces styles /
+minimal / codec / arity.css; `panels.js`, `backup.js` are new. The look itself was redone on Jan 1, below.
 The next question is built while the current one is being read.
 
 Checks added: `shortcuts.js`, `page.js`; `e2e.js`, `wording.js`, `sweep.js`, `progression.js`, `play.js` extended.
+
+## One card (Jan 1 2027)
+
+The Dec 31 page looked like a College Board test screen: numbered question, lettered rows, bar along the bottom. This
+one is laid out around what the program does.
+- One card in the middle: premises centred, what is asked in the accent colour, True and False side by side. Four
+  choices are two by two, no letters (1-4 in reading order; A-D still work). No question number, no bottom bar.
+- The run is a chain above the card, one link per right answer. A miss turns it red, then it is empty. When it is
+  full the card says "Correct, level up" and stays a second instead of 0.4 s.
+- The countdown is a ring with the seconds in it.
+- Explanations and history show the statements themselves, marked "must be true" and "your answer".
+- Typeface: Atkinson Hyperlegible Next (SIL OFL, licence in `fonts/`), which keeps look-alike letters apart in the
+  nonsense words. Roboto removed.
+
+No change to questions, levels or timing apart from that second on a level up.

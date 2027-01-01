@@ -114,9 +114,9 @@ function renderChoices(q, panel) {
     q.choices.forEach((html, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'answer';
+        b.className = 'answer answer--tile';
         b.tabIndex = -1;
-        b.innerHTML = `<span class="answer__key">${'ABCD'[i]}</span><span>${renderJunkEmojisText(html)}</span>`;
+        b.innerHTML = `<span>${renderJunkEmojisText(html)}</span>`;
         b.addEventListener('click', () => pickChoice(i));
         panel.appendChild(b);
     });

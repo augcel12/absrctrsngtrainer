@@ -69,7 +69,8 @@ const N = +process.argv[2] || 120, ACC = +(process.argv[3] || 0.8), ARITY = proc
         if (err) { await p.evaluate(() => timeElapsed()); kinds['fmt-refused'] = (kinds['fmt-refused'] || 0) + 1; }
       }
     } catch (e) { errs.push('drive: ' + kind + ' ' + e.message.split('\n')[0]); await p.evaluate(() => timeElapsed()).catch(() => {}); }
-    await p.waitForTimeout(450);
+    // a level up is shown for a second, everything else for 0.4 s: wait for the next question or the explanation
+    await p.waitForFunction(k => document.querySelector('.miss-explanation') || (!processingAnswer && question.startedAt + question.category !== k), key, { timeout: 2500 }).catch(() => {});
     if (await p.$('.miss-explanation')) { kinds.explained = (kinds.explained || 0) + 1; await p.click('.miss-explanation__continue'); await p.waitForTimeout(150); }
     if (i % 20 === 19) stats.levels.push(await p.evaluate(() => ({ P: savedata.overrideDirectionPremises, T: savedata.overrideDirectionTime })));
   }

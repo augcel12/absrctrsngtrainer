@@ -344,11 +344,18 @@ function xpModelHTML(q) {
     return `${head}<div class="miss-explanation__model">${model}</div>`;
 }
 
+// the four statements again, the right one and the one picked marked
+function choiceListHTML(q) {
+    return '<div class="xp-choices">' + q.choices.map((c, i) => {
+        const right = i === q.answerIndex, mine = i === q.choicePick;
+        return `<div class="xp-choice${right ? ' is-right' : mine ? ' is-wrong' : ''}"><span>${c}</span>${right ? '<em>must be true</em>' : mine ? '<em>your answer</em>' : ''}</div>`;
+    }).join('') + '</div>';
+}
+
 function xpAnswerHTML(q) {
     if (q.queryAnswers) return `<div class="xp-sec">What was asked, and what followed</div>${createQueryResultHTML(q)}`;
     if (q.format === 'choice') {
-        return `<div class="miss-explanation__answer is-true">The answer is ${'ABCD'[q.answerIndex]}</div><div class="xp-choices">`
-            + q.choices.map((c, i) => `<div class="xp-choice${i === q.answerIndex ? ' is-right' : i === q.choicePick ? ' is-wrong' : ''}"><span>${'ABCD'[i]}</span><span>${c}${i === q.choicePick && i !== q.answerIndex ? ' <em>your answer</em>' : ''}</span></div>`).join('') + '</div>';
+        return `<div class="miss-explanation__answer">${q.correctness === 'missed' ? 'Out of time' : q.correctness === 'right' ? 'Correct' : 'Not that one'}</div>${choiceListHTML(q)}`;
     }
     const v = q.isValid;
     return `<div class="miss-explanation__answer ${v ? 'is-true' : 'is-false'}">${v ? 'True' : 'False'}</div>`

@@ -9,14 +9,14 @@ const trueButton = document.getElementById("true-button");
 const falseButton = document.getElementById("false-button");
 const timerInput = document.querySelector("#timer-input");
 const timerToggle = document.querySelector("#timer-toggle");
-const timerBar = document.querySelector(".timer__bar");
 const clockEl = document.getElementById("clock");
+const timerBar = clockEl.querySelector(".ring__left");
+const clockSecs = clockEl.querySelector(".ring__secs");
 const pauseButton = document.getElementById("pause-button");
 const startScreen = document.getElementById("start-screen");
 const pauseScreen = document.getElementById("pause-screen");
 const revealButton = document.getElementById("reveal-button");
 const verdictEl = document.getElementById("verdict");
-const questionNumberEl = document.getElementById("q-number");
 
 let timerToggled = true;
 let timerTime = 30;
@@ -28,7 +28,6 @@ let processingAnswer = false;
 let started = false;
 let paused = false;
 let pausedAt = 0;
-let questionNumber = 1;
 
 const historyList = document.getElementById("history-list");
 const averageCorrectDisplay = document.getElementById("average-correct-display");
@@ -206,15 +205,14 @@ function displayInit() {
     // show the arity the item ACTUALLY has, not the one the dial asked for
     const label = [`${P} premises`];
     if (q.arity > 2) label.push(`arity ${q.arity}`);
-    displayLabelLevel.textContent = label.join(' · ');
-    questionNumberEl.textContent = questionNumber;
+    displayLabelLevel.textContent = label.join(', ');
     verdictEl.textContent = '';
     gameArea.classList.remove('right', 'wrong', 'missed');
     displayText.innerHTML = [
         ...q.premises.map(p => `<div class="formatted-premise">${p}</div>`),
         ...((q.operations && q.operations.length > 0) ? ['<div class="transform-header">Then</div>'] : []),
         ...(q.operations ? q.operations.map(o => `<div class="formatted-operation">${o}</div>`) : []),
-        `<div class="postamble">${q.format ? FMT_PROMPT_LABEL[q.format] : 'True or false?'}</div>`,
+        q.format ? `<div class="postamble">${FMT_PROMPT_LABEL[q.format]}</div>` : '',
         q.format === 'choice' ? '' : '<div class="formatted-conclusion">'+q.conclusion+'</div>',
     ].join('');
     displayText.classList.toggle('wide-premises', !!savedata.widePremises && question.type !== 'syllogism');
@@ -278,7 +276,7 @@ function renderCarousel() {
     } else {
         carouselNextButton.disabled = true;
         enableConfirmationButtons();
-        carouselDisplayLabelType.textContent = "True or false?";
+        carouselDisplayLabelType.textContent = "What is asked";
         carouselDisplayLabelProgress.textContent = "";
         carouselDisplayText.innerHTML = q.conclusion;
     }
@@ -303,7 +301,7 @@ function startCountDown() {
     timerCount = findStartingTimerCount();
     timerBar.classList.add('is-reset');
     renderTimerBar();
-    void timerBar.offsetWidth;
+    void timerBar.getBoundingClientRect();
     timerBar.classList.remove('is-reset');
     clearTimeout(timerInstance);
     if (started && !paused) timerInstance = setTimeout(tick, 1000);
@@ -321,11 +319,10 @@ function tick() {
     else timeElapsed();
 }
 
-const clockText = t => `${Math.floor(t / 60)}:${String(Math.max(0, Math.round(t % 60))).padStart(2, '0')}`;
 function renderTimerBar() {
     document.body.classList.toggle('is-untimed', !timerToggled);
-    clockEl.textContent = timerToggled ? clockText(timerCount) : 'No timer';
-    timerBar.style.width = (timerToggled ? 100 * timerCount / findStartingTimerCount() : 0) + '%';
+    clockSecs.textContent = timerToggled ? Math.max(0, Math.round(timerCount)) : '';
+    timerBar.style.strokeDashoffset = timerToggled ? 100 - 100 * timerCount / findStartingTimerCount() : 100;
 }
 
 function pauseApp() {
@@ -361,9 +358,7 @@ function renderStage() {
     pauseScreen.hidden = !started || !paused;
     gameArea.hidden = !started || paused;
     pauseButton.hidden = !started;
-    clockEl.hidden = !started;
     pauseButton.textContent = paused ? 'Resume' : 'Pause';
-    displayLabelType.style.visibility = started ? '' : 'hidden';
     document.body.classList.toggle('is-idle', !started);
 }
 
@@ -624,11 +619,13 @@ function showVerdict(kind, next) {
     playSound({ right: 'success', wrong: 'failure', missed: 'missed' }[kind]);
     gameArea.classList.remove('right', 'wrong', 'missed');
     gameArea.classList.add(kind);
-    verdictEl.textContent = { right: 'Correct', wrong: 'Incorrect', missed: 'Out of time' }[kind];
+    const up = kind === 'right' && PROGRESS_STORE.lastSteps > 0;
+    verdictEl.textContent = up ? 'Correct, level up' : { right: 'Correct', wrong: 'Incorrect', missed: 'Out of time' }[kind];
+    PROGRESS_STORE.renderRun(kind);
     setTimeout(() => {
         processingAnswer = false;
         next();
-    }, 400);
+    }, up ? 1000 : 400);
 }
 
 function wowFeedback() {
@@ -663,8 +660,7 @@ function closeMissExplanation() {
 
 function storeQuestionAndSave() {
     clearTimeout(timerInstance);
-    questionNumber++;
-    appState.answered = (appState.answered || 0) + 1;
+    PROGRESS_STORE.lastSteps = 0;
     appState.questions.push(question);
     if (timerToggle.checked) {
         PROGRESS_STORE.storeCompletedQuestion(question)
@@ -805,15 +801,14 @@ function createHQLI(question) {
         const q = renderJunkEmojis(question);
         const word = v => (v === true ? 'True' : v === false ? 'False' : v);
         const asked = q.format === 'choice'
-            ? q.choices.map((c, i) => `<div>${i === q.answerIndex ? '<b>' : ''}${'ABCD'[i]}${i === q.answerIndex ? '</b>' : ''}. ${c}</div>`).join('')
+            ? choiceListHTML(q)
             : q.conclusion;
-        const answer = q.format === 'choice' ? 'ABCD'[q.answerIndex] : word(q.isValid);
         const body = document.createElement('div');
         body.className = 'hqli__body';
         body.innerHTML = (q.premises || []).map(p => `<div class="hqli-premise">${p}</div>`).join('')
             + (q.operations || []).map(o => `<div class="hqli-operation">${o}</div>`).join('')
             + `<div class="hqli-conclusion">${asked}</div>`
-            + `<div class="hqli__said">Answer: ${answer}${kind === 'wrong' ? `. You said ${word(q.answerUser)}` : ''}</div>`
+            + (q.format === 'choice' ? '' : `<div class="hqli__said">Answer: ${word(q.isValid)}${kind === 'wrong' ? `. You said ${word(q.answerUser)}` : ''}</div>`)
             + `<div class="btns">${createExplanationButton(q)}<button class="btn delete" type="button">Remove</button></div>`;
         el.append(body);
         body.querySelector('.delete').addEventListener('click', () => {

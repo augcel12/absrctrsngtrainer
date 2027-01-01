@@ -23,7 +23,7 @@ const URL_ = process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/';
   await p.waitForTimeout(1500);
   ok('nothing runs before Start', await p.evaluate(() => !timerRunning || timerCount === 31));
   await p.keyboard.press('Space'); await p.waitForTimeout(2300);
-  let t = await p.evaluate(() => [timerCount, document.querySelector('#clock').textContent]);
+  let t = await p.evaluate(() => [timerCount, document.querySelector('.ring__secs').textContent]);
   ok('the clock counts down', t[0] === 29, t);
   ok('covered question: no answer possible', await p.evaluate(() => { const n = appState.questions.length; checkIfTrue(); return appState.questions.length === n && getComputedStyle(document.querySelector('.formatted-conclusion')).display === 'none'; }));
   await p.keyboard.press('Space');       // shows the question first, when covered
@@ -42,8 +42,8 @@ const URL_ = process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/';
   ok('closing them resumes', await p.evaluate(() => !paused));
   const n0 = await p.evaluate(() => appState.questions.length);
   await p.evaluate(() => question.isValid ? checkIfTrue() : checkIfFalse()); await p.waitForTimeout(700);
-  s = await p.evaluate(() => ({ n: appState.questions.length, kept: JSON.parse(localStorage.getItem('sllgms-v3-app-state')).questions.length, streak: runState().streak, num: document.querySelector('#q-number').textContent }));
-  ok('history kept to 200, run counts', s.n === 200 && s.kept === 200 && s.streak === 1, { n0, ...s });
+  s = await p.evaluate(() => ({ n: appState.questions.length, kept: JSON.parse(localStorage.getItem('sllgms-v3-app-state')).questions.length, streak: runState().streak, dots: document.querySelectorAll('.chain__dot.is-on').length }));
+  ok('history kept to 200, run counts', s.n === 200 && s.kept === 200 && s.streak === 1 && s.dots === 1, { n0, ...s });
   // storage already full: levels still have to be saved
   s = await p.evaluate(() => { let k = 0; try { for (; k < 200; k++) localStorage.setItem('fill' + k, 'x'.repeat(60000)); } catch (e) {} savedata.overrideDirectionPremises = 9; save(); const P = JSON.parse(localStorage.getItem('sllgms-v3-profiles'))[0].savedata.overrideDirectionPremises; for (let i = 0; i <= k; i++) localStorage.removeItem('fill' + i); return { P, left: appState.questions.length }; });
   ok('full storage: the level is still saved', s.P === 9, s);
@@ -53,7 +53,7 @@ const URL_ = process.env.URL || 'http://localhost:8771/Syllogimous-v3-main/';
   ok('A–D answer four choices', await p.evaluate(() => question.correctness === 'right'));
   await p.waitForTimeout(600);
   await p.keyboard.press(String(1 + (await p.evaluate(() => question.answerIndex) + 1) % 4)); await p.waitForTimeout(700);
-  ok('a miss opens the explanation with the right letter', await p.evaluate(() => document.querySelector('.miss-explanation').innerText.includes('The answer is ' + 'ABCD'[question.answerIndex])));
+  ok('a miss breaks the chain and the explanation marks the right one', await p.evaluate(() => document.querySelector('.xp-choice.is-right').innerText.includes(document.querySelectorAll('.answer--tile')[question.answerIndex].innerText) && !document.querySelector('.chain .is-on')));
   await p.keyboard.press('Enter'); await p.waitForTimeout(200);
   // the page out of sight
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });

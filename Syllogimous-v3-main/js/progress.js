@@ -21,7 +21,6 @@ const TYPE_TO_OVERRIDES = {
 };
 
 const progressTracker = document.getElementById("progress-tracker");
-const levelNote = document.getElementById("level-note");
 const goalNote = document.getElementById("goal-note");
 
 const TYPE_NAMES = {
@@ -226,6 +225,7 @@ class ProgressStore {
             }
         }
         }
+        this.lastSteps = steps;
         if (steps) q.steps = steps;
         if (changed) {
             q.didTriggerProgress = true;
@@ -239,26 +239,45 @@ class ProgressStore {
         await this.renderGoal();
     }
 
-    // the run toward the next level, along the bottom
-    renderRun() {
+    // the run toward the next level, as a chain. `after` is how the question just answered went: a miss shows
+    // the links it cost before they go, and a run that is complete stays whole until the next question.
+    renderRun(after) {
         const on = savedata.autoProgression && timerToggled;
         progressTracker.classList.toggle('visible', !!on);
         if (!on) return;
-        const n = findAutoProgressionTrailing(), streak = Math.min(n, runState().streak);
-        progressTracker.querySelector('.run__fill').style.width = `${100 * streak / n}%`;
-        progressTracker.querySelector('.run__text').textContent = `${streak} of ${n} in a row`;
+        const n = findAutoProgressionTrailing();
+        const done = after === 'right' && runState().streak === 0;
+        const streak = done ? n : Math.min(n, runState().streak);
+        if (progressTracker.childElementCount !== 2 * n - 1) {
+            progressTracker.replaceChildren(...Array.from({ length: 2 * n - 1 }, (_, i) => {
+                const el = document.createElement('span');
+                el.className = i % 2 ? 'chain__link' : 'chain__dot';
+                return el;
+            }));
+            progressTracker.classList.toggle('is-long', n > 30);
+        }
+        const broke = after === 'wrong' || after === 'missed';
+        progressTracker.classList.toggle('is-broken', broke);
+        [...progressTracker.children].forEach((el, i) => {
+            // dot i/2 is on from its answer; the link before it joins at the same moment
+            const lit = i < 2 * streak - 1;
+            el.classList.toggle('is-was', broke && el.classList.contains('is-on'));
+            el.classList.toggle('is-on', lit);
+        });
+        progressTracker.setAttribute('aria-label', `${streak} of ${n} right in a row`);
+        progressTracker.title = `${streak} of ${n} in a row to level up`;
     }
 
     renderLevel(question) {
-        if (!question || !timerToggled) { levelNote.textContent = ''; return; }
-        const secs = findStartingTimerCount(), type = TYPE_TO_OVERRIDES[question.type] ? question.type : null;
-        const placing = savedata.autoProgression && type && isPlacing(type);
-        levelNote.textContent = placing ? 'Finding your level' : `Level: ${question.plen || getLevelPremises(question)} premises in ${secs} s`;
+        const type = question && TYPE_TO_OVERRIDES[question.type] ? question.type : null;
+        if (type && timerToggled && savedata.autoProgression && isPlacing(type)) {
+            displayLabelLevel.textContent += ', finding your level';
+        }
     }
 
     async renderGoal() {
         const today = totals(await getTodayRRTProgress());
-        goalNote.textContent = savedata.dailyProgressGoal ? `Today ${Math.floor(today.minutes)} of ${savedata.dailyProgressGoal} min` : `Today ${Math.floor(today.minutes)} min`;
+        goalNote.textContent = savedata.dailyProgressGoal ? `${Math.floor(today.minutes)} of ${savedata.dailyProgressGoal} min today` : `${Math.floor(today.minutes)} min today`;
     }
 
     // before the first question: what is on, at which level, and how today stands
@@ -271,12 +290,10 @@ class ProgressStore {
         const today = totals(await getTodayRRTProgress());
         const goal = savedata.dailyProgressGoal;
         document.getElementById('start-note').textContent = today.count
-            ? `Today: ${Math.floor(today.minutes)}${goal ? ` of ${goal}` : ''} min, ${today.count} questions, ${today.steps} ${today.steps === 1 ? 'level' : 'levels'} up.`
-            : goal ? `Today’s goal is ${goal} min.` : 'Nothing done yet today.';
-        questionNumber = today.count + 1;
+            ? `${Math.floor(today.minutes)}${goal ? ` of ${goal}` : ''} min done today${today.steps ? `, ${today.steps} ${today.steps === 1 ? 'level' : 'levels'} up` : ''}`
+            : goal ? `${goal} min to do today` : 'Nothing done yet today';
         this.renderRun();
         goalNote.textContent = '';
-        levelNote.textContent = '';
     }
 
     async renderStats() {

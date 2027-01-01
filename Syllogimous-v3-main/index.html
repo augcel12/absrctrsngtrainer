@@ -5,35 +5,36 @@
 	<title>Syllogimous</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<link rel="apple-touch-icon" href="icons/icon-192x192.png">
-	<meta name="theme-color" content="#ffffff">
+	<meta name="theme-color" content="#d5e6e3">
 	<link rel="icon" type="image/png" href="favicon.png">
-	<link rel="stylesheet" href="css/app.css?v=1231">
-	<link rel="stylesheet" href="css/explain.css?v=1231">
+	<link rel="stylesheet" href="css/app.css?v=0101">
+	<link rel="stylesheet" href="css/explain.css?v=0101">
 </head>
 <body>
-<header class="top">
-	<div class="top__side"><span class="display_label_type"></span></div>
-	<div class="top__mid"><span id="clock" class="clock" role="timer"></span><button id="pause-button" class="link" type="button">Pause</button></div>
-	<nav class="top__side top__nav"><button class="link" type="button" data-panel="panel-progress">Progress</button><button class="link" type="button" data-panel="panel-settings">Settings</button></nav>
-	<div class="timer"><div class="timer__bar" style="width:100%"></div></div>
-</header>
-
 <main class="page">
-	<section id="start-screen" class="start">
-		<h1>Ready?</h1>
-		<p id="start-note" class="start__note"></p>
+<div class="stage">
+	<header class="head">
+		<div class="head__type"><span class="display_label_type"></span><span class="display_label_level"></span></div>
+		<div class="ring" id="clock" role="timer"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring__track" cx="32" cy="32" r="28"/><circle class="ring__left" cx="32" cy="32" r="28" pathLength="100"/></svg><span class="ring__secs"></span></div>
+	</header>
+
+	<!-- the run: one dot for each right answer in a row, joined up as it grows -->
+	<div id="progress-tracker" class="chain" role="img"></div>
+
+	<section id="start-screen" class="card">
+		<h1 id="start-note"></h1>
 		<div id="start-levels" class="start__levels"></div>
-		<button id="start-button" class="btn btn--main" type="button">Start</button>
+		<button id="start-button" class="btn btn--main btn--big" type="button">Start</button>
 	</section>
 
-	<section id="pause-screen" class="start" hidden>
+	<section id="pause-screen" class="card" hidden>
 		<h1>Paused</h1>
-		<p class="start__note">The question is hidden and the clock is stopped.</p>
-		<button id="resume-button" class="btn btn--main" type="button">Resume</button>
+		<p class="lead">The question is hidden and the clock is stopped.</p>
+		<button id="resume-button" class="btn btn--main btn--big" type="button">Resume</button>
 	</section>
 
-	<section id="game-area" class="game-area" hidden>
-		<div class="qhead"><span class="qhead__n">Question <span id="q-number">1</span></span><span class="display_label_level"></span><span id="verdict" class="verdict" aria-live="polite"></span></div>
+	<section id="game-area" class="card game-area" hidden>
+		<span id="verdict" class="verdict" aria-live="polite"></span>
 		<div id="spoiler-area">
 			<div class="carousel">
 				<div class="carousel__head"><span class="carousel_display_label_type"></span> <span class="carousel_display_label_progress"></span></div>
@@ -42,19 +43,21 @@
 			</div>
 			<div class="display-outer"><div class="display_text"></div></div>
 		</div>
-		<button id="reveal-button" class="btn btn--main reveal" type="button" hidden>Show the question</button>
+		<button id="reveal-button" class="btn btn--main btn--big reveal" type="button" hidden>Show the question</button>
 		<div class="confirmation-buttons">
-			<button id="true-button" class="answer" type="button" onclick="checkIfTrue()" tabindex="-1"><span class="answer__key">1</span><span>True</span></button>
-			<button id="false-button" class="answer" type="button" onclick="checkIfFalse()" tabindex="-1"><span class="answer__key">2</span><span>False</span></button>
+			<button id="true-button" class="answer answer--true" type="button" onclick="checkIfTrue()" tabindex="-1">True</button>
+			<button id="false-button" class="answer answer--false" type="button" onclick="checkIfFalse()" tabindex="-1">False</button>
 		</div>
 	</section>
-</main>
 
-<footer class="foot">
-	<div class="foot__side" id="level-note"></div>
-	<div id="progress-tracker" class="run"><span class="run__bar"><span class="run__fill"></span></span><span class="run__text"></span></div>
-	<div class="foot__side foot__right" id="goal-note"></div>
-</footer>
+	<nav class="links">
+		<button id="pause-button" class="link" type="button">Pause</button>
+		<button class="link" type="button" data-panel="panel-progress">Progress</button>
+		<button class="link" type="button" data-panel="panel-settings">Settings</button>
+		<span id="goal-note"></span>
+	</nav>
+</div>
+</main>
 
 <div id="panel-shade" class="shade" hidden></div>
 
@@ -250,7 +253,7 @@
 </section>
 
 <section class="set about">
-<p>Keys: <kbd>Space</kbd> start or pause · <kbd>1</kbd> <kbd>2</kbd> or <kbd>←</kbd> <kbd>→</kbd> true, false · <kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> four choices · <kbd>H</kbd> progress · <kbd>S</kbd> settings</p>
+<p>Keys: <kbd>Space</kbd> start or pause · <kbd>←</kbd> <kbd>→</kbd> or <kbd>1</kbd> <kbd>2</kbd> true, false · <kbd>1</kbd>–<kbd>4</kbd> four choices, in reading order · <kbd>H</kbd> progress · <kbd>S</kbd> settings</p>
 <p>A modified version of Syllogimous by <a href="https://www.linkedin.com/in/f3d3r1c07r0774/">Fredo</a>, soamsy and others. CC BY-NC 3.0.</p>
 </section>
 </div>
@@ -1296,56 +1299,56 @@
 </svg>
 		</span>
 
-		<script src="js/lib/d3-delaunay.min.js?v=1231"></script>
-		<script src="js/lib/chart.min.js?v=1231"></script>
-		<script src="js/lib/chartjs-adapter-date-fns.min.js?v=1231"></script>
-		<script src="js/lib/date-fns.min.js?v=1231"></script>
-		<script src="js/constants.js?v=1231"></script>
-		<script src="js/generators/utils.js?v=1231"></script>
-		<script src="js/generators/anchors.js?v=1231"></script>
-		<script src="js/generators/color-comparator.js?v=1231"></script>
-		<script src="js/generators/junk-emojis.js?v=1231"></script>
-		<script src="js/generators/visual-noise.js?v=1231"></script>
-		<script src="js/generators/space-hard-mode.js?v=1231"></script>
-		<script src="js/generators/direction-pair-chooser.js?v=1231"></script>
-		<script src="js/generators/incorrect-directions.js?v=1231"></script>
-		<script src="js/generators/direction.js?v=1231"></script>
-		<script src="js/generators/meta.js?v=1231"></script>
-		<script src="js/generators/distinction.js?v=1231"></script>
-		<script src="js/generators/extra-relations.js?v=1231"></script>
-		<script src="js/generators/linear.js?v=1231"></script>
-		<script src="js/generators/syllogism.js?v=1231"></script>
-		<script src="js/generators/binary.js?v=1231"></script>
-		<script src="js/generators/analogy.js?v=1231"></script>
-		<script src="js/generators/arity.js?v=1231"></script>
-		<script src="js/generators/arity-extra.js?v=1231"></script>
-		<script src="js/generators/mapping.js?v=1231"></script>
-		<script src="js/generators/banned.js?v=1231"></script>
-		<script src="js/generators/stimuli.js?v=1231"></script>
-		<script src="js/generators/premise-html.js?v=1231"></script>
-		<script src="js/generators/wide-premises.js?v=1231"></script>
-		<script src="js/generators/premise-reorder.js?v=1231"></script>
-		<script src="js/generators/formats.js?v=1231"></script>
-		<script src="js/generators/arity-more.js?v=1231"></script>
-		<script src="js/generators/arity-types.js?v=1231"></script>
-		<script src="js/generators/difference.js?v=1231"></script>
-		<script src="js/generators/intervals.js?v=1231"></script>
-		<script src="js/generators/perspective.js?v=1231"></script>
-		<script src="js/generators/grouping.js?v=1231"></script>
-		<script src="js/generators/choice.js?v=1231"></script>
-		<script src="js/generators/derive.js?v=1231"></script>
-		<script src="js/generators/interrogate.js?v=1231"></script>
-		<script src="js/explanation.js?v=1231"></script>
-		<script src="js/backwards-compatibility.js?v=1231"></script>
-		<script src="js/db.js?v=1231"></script>
-		<script src="js/rename-db.js?v=1231"></script>
-		<script src="js/profile.js?v=1231"></script>
-		<script src="js/graph.js?v=1231"></script>
-		<script src="js/progress.js?v=1231"></script>
-		<script src="js/error-handling.js?v=1231"></script>
-		<script src="js/format-ui.js?v=1231"></script>
-		<script src="js/index.js?v=1231"></script>
-		<script src="js/panels.js?v=1231"></script>
-		<script src="js/backup.js?v=1231"></script>
+		<script src="js/lib/d3-delaunay.min.js?v=0101"></script>
+		<script src="js/lib/chart.min.js?v=0101"></script>
+		<script src="js/lib/chartjs-adapter-date-fns.min.js?v=0101"></script>
+		<script src="js/lib/date-fns.min.js?v=0101"></script>
+		<script src="js/constants.js?v=0101"></script>
+		<script src="js/generators/utils.js?v=0101"></script>
+		<script src="js/generators/anchors.js?v=0101"></script>
+		<script src="js/generators/color-comparator.js?v=0101"></script>
+		<script src="js/generators/junk-emojis.js?v=0101"></script>
+		<script src="js/generators/visual-noise.js?v=0101"></script>
+		<script src="js/generators/space-hard-mode.js?v=0101"></script>
+		<script src="js/generators/direction-pair-chooser.js?v=0101"></script>
+		<script src="js/generators/incorrect-directions.js?v=0101"></script>
+		<script src="js/generators/direction.js?v=0101"></script>
+		<script src="js/generators/meta.js?v=0101"></script>
+		<script src="js/generators/distinction.js?v=0101"></script>
+		<script src="js/generators/extra-relations.js?v=0101"></script>
+		<script src="js/generators/linear.js?v=0101"></script>
+		<script src="js/generators/syllogism.js?v=0101"></script>
+		<script src="js/generators/binary.js?v=0101"></script>
+		<script src="js/generators/analogy.js?v=0101"></script>
+		<script src="js/generators/arity.js?v=0101"></script>
+		<script src="js/generators/arity-extra.js?v=0101"></script>
+		<script src="js/generators/mapping.js?v=0101"></script>
+		<script src="js/generators/banned.js?v=0101"></script>
+		<script src="js/generators/stimuli.js?v=0101"></script>
+		<script src="js/generators/premise-html.js?v=0101"></script>
+		<script src="js/generators/wide-premises.js?v=0101"></script>
+		<script src="js/generators/premise-reorder.js?v=0101"></script>
+		<script src="js/generators/formats.js?v=0101"></script>
+		<script src="js/generators/arity-more.js?v=0101"></script>
+		<script src="js/generators/arity-types.js?v=0101"></script>
+		<script src="js/generators/difference.js?v=0101"></script>
+		<script src="js/generators/intervals.js?v=0101"></script>
+		<script src="js/generators/perspective.js?v=0101"></script>
+		<script src="js/generators/grouping.js?v=0101"></script>
+		<script src="js/generators/choice.js?v=0101"></script>
+		<script src="js/generators/derive.js?v=0101"></script>
+		<script src="js/generators/interrogate.js?v=0101"></script>
+		<script src="js/explanation.js?v=0101"></script>
+		<script src="js/backwards-compatibility.js?v=0101"></script>
+		<script src="js/db.js?v=0101"></script>
+		<script src="js/rename-db.js?v=0101"></script>
+		<script src="js/profile.js?v=0101"></script>
+		<script src="js/graph.js?v=0101"></script>
+		<script src="js/progress.js?v=0101"></script>
+		<script src="js/error-handling.js?v=0101"></script>
+		<script src="js/format-ui.js?v=0101"></script>
+		<script src="js/index.js?v=0101"></script>
+		<script src="js/panels.js?v=0101"></script>
+		<script src="js/backup.js?v=0101"></script>
 </body>
 </html>

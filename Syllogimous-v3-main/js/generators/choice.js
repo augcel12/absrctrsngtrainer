@@ -112,5 +112,5 @@ function choiceFromGraph(out, neighbors, claim) {
 const choiceStatement = o => `<span class="subject">${o.start}</span> <span class="relation">${o.relation}</span> <span class="subject">${o.end}</span>`;
 
 function choiceCheck(q, i) {
-    return { correct: i === q.answerIndex, text: 'ABCD'[i], pick: i };
+    return { correct: i === q.answerIndex, text: q.choices[i].replace(/<[^>]+>/g, ''), pick: i };
 }
